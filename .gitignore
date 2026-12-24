@@ -1,0 +1,55 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / build output
+node_modules/
+.next/
+out/
+dist/
+build/
+
+# Local launcher diagnostics
+backend-start.log
+backend-error.log
+frontend-start.log
+frontend-error.log
+
+# Local application data, documents, backups and databases
+data/
+**/data/
+uploads/
+**/uploads/
+documents/
+**/documents/
+backups/
+**/backups/
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
