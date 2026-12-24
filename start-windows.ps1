@@ -53,7 +53,9 @@ try {
 
     $WebDir = Join-Path $Root "web"
     $LockStamp = Join-Path $WebDir "node_modules\.careeros-lock-hash"
-    $LockHash = (Get-FileHash (Join-Path $WebDir "package-lock.json") -Algorithm SHA256).Hash
+    # .NET statt Get-FileHash: Der Befehl fehlt, wenn Windows PowerShell aus PowerShell 7 gestartet wird.
+    $Sha256 = [System.Security.Cryptography.SHA256]::Create()
+    $LockHash = [System.BitConverter]::ToString($Sha256.ComputeHash([System.IO.File]::ReadAllBytes((Join-Path $WebDir "package-lock.json")))).Replace("-", "")
     $SavedLockHash = if (Test-Path $LockStamp) { (Get-Content $LockStamp -Raw).Trim() } else { "" }
     if (-not (Test-Path (Join-Path $WebDir "node_modules\next")) -or $SavedLockHash -ne $LockHash) {
         Write-Host "Installiere Frontend-Abhängigkeiten …"

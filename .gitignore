@@ -53,3 +53,7 @@ backups/
 Thumbs.db
 .vscode/
 .idea/
+
+# Von Next.js bzw. TypeScript erzeugt
+web/next-env.d.ts
+*.tsbuildinfo
