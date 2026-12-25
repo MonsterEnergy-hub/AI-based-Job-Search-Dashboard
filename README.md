@@ -35,20 +35,19 @@ Schliesse das Terminal, öffne es neu und melde dich an:
 claude auth login
 ```
 
-**2. CareerOS herunterladen und starten:**
+**2. CareerOS herunterladen und starten.** Auf dem Desktop entsteht der Ordner `CareerOS` mit der ZIP-Datei und allen entpackten Dateien:
 
 ```bash
-cd ~/Downloads
+mkdir -p ~/Desktop/CareerOS && cd ~/Desktop/CareerOS
 curl -L -o careeros.zip https://github.com/MonsterEnergy-hub/AI-based-Job-Search-Dashboard/archive/refs/heads/main.zip
-unzip careeros.zip
-cd AI-based-Job-Search-Dashboard-main
+tar -xf careeros.zip --strip-components=1
 bash launch.command
 ```
 
 **Jedes weitere Mal:**
 
 ```bash
-cd ~/Downloads/AI-based-Job-Search-Dashboard-main && bash launch.command
+cd ~/Desktop/CareerOS && bash launch.command
 ```
 
 **Nur für ChatGPT** (danach Terminal neu öffnen, «Sign in with ChatGPT» wählen):
@@ -77,20 +76,21 @@ Schliesse PowerShell, öffne es neu und melde dich an:
 claude auth login
 ```
 
-**2. CareerOS herunterladen und starten:**
+**2. CareerOS herunterladen und starten.** Auf dem Desktop entsteht der Ordner `CareerOS` mit der ZIP-Datei und allen entpackten Dateien:
 
 ```powershell
-cd $HOME\Downloads
+$ordner = Join-Path ([Environment]::GetFolderPath("Desktop")) "CareerOS"
+New-Item -ItemType Directory -Force $ordner | Out-Null
+cd $ordner
 Invoke-WebRequest -Uri https://github.com/MonsterEnergy-hub/AI-based-Job-Search-Dashboard/archive/refs/heads/main.zip -OutFile careeros.zip
-Expand-Archive careeros.zip -DestinationPath .
-cd AI-based-Job-Search-Dashboard-main
+tar.exe -xf careeros.zip --strip-components=1
 .\start-windows.bat
 ```
 
 **Jedes weitere Mal:**
 
 ```powershell
-cd $HOME\Downloads\AI-based-Job-Search-Dashboard-main
+cd (Join-Path ([Environment]::GetFolderPath("Desktop")) "CareerOS")
 .\start-windows.bat
 ```
 
@@ -103,6 +103,8 @@ codex.cmd login
 
 ### Danach
 
+Dein Profil und deine Bewerbungen liegen nicht im Ordner `CareerOS`, sondern im [Anwendungsdatenordner](#deine-daten-gehören-dir) deines Computers. Wird dein Desktop mit iCloud oder OneDrive synchronisiert, nimm besser einen Ordner ausserhalb, sonst werden beim Installieren Tausende Dateien hochgeladen.
+
 Dein Dashboard öffnet sich unter http://127.0.0.1:3000. Lass das Terminal offen, mit `Ctrl+C` beendest du CareerOS. Fang mit dem Ikigai an, der Rest baut darauf auf. Klemmt etwas? Hier ist die [ausführliche Anleitung](INSTALLATION_MACOS.md), Technisches steht im [Anhang](#anhang-technische-details).
 
 ## Was es kostet
@@ -111,7 +113,7 @@ CareerOS ist gratis. Für die KI-Funktionen nutzt es dein bezahltes Claude-Abo (
 
 ## Deine Daten gehören dir
 
-Profil, Lebenslauf und Bewerbungen liegen auf deinem Computer. An die KI geht nur etwas, wenn du eine KI-Funktion startest. Erkannte persönliche Angaben werden vorher ersetzt, und dein Profil geht erst mit, wenn du es geprüft und freigegeben hast. Die Freigabe gilt, bis sich die Kurzfassung ändert. Die Erkennung findet nicht alles, deshalb lohnt sich dein Blick auf die Vorschau.
+Profil, Lebenslauf und Bewerbungen liegen auf deinem Computer (Mac: `~/Library/Application Support/CareerOS`, Windows: `%LOCALAPPDATA%\CareerOS\CareerOS`). An die KI geht nur etwas, wenn du eine KI-Funktion startest. Erkannte persönliche Angaben werden vorher ersetzt, und dein Profil geht erst mit, wenn du es geprüft und freigegeben hast. Die Freigabe gilt, bis sich die Kurzfassung ändert. Die Erkennung findet nicht alles, deshalb lohnt sich dein Blick auf die Vorschau.
 
 ## Ehrlich gesagt
 
