@@ -7,6 +7,7 @@ import zipfile
 from collections.abc import Iterable
 from xml.sax.saxutils import escape
 
+from app.services.cv_stations import reorder_stations
 from app.models.cv_optimization import CVOptimizationDraft
 from app.models.master_knowledge import MasterKnowledgeItem
 
@@ -86,12 +87,25 @@ def compose_cv_text(
     text = draft.export_source_content or source.ai_safe_content or ""
     suggestions = draft.suggestions or []
     spans: list[tuple[int, int, str]] = []
-    for index in accepted_indices:
+    accepted = list(accepted_indices)
+    # Zuerst die Reihenfolge ändern: Textvorschläge beziehen sich auf den Wortlaut, nicht auf die Position.
+    for index in accepted:
+        if 0 <= index < len(suggestions) and isinstance(suggestions[index], dict) and suggestions[index].get("kind") == "station_order":
+            new_order, old_order = (
+                [line.strip() for line in str(suggestions[index].get(field) or "").splitlines() if line.strip()]
+                for field in ("proposed_text", "original_text")
+            )
+            if sorted(new_order) != sorted(old_order):
+                raise ValueError("Bei der Reihenfolge dürfen Stationen nur verschoben, nicht umbenannt oder entfernt werden.")
+            text = reorder_stations(text, new_order, str(suggestions[index].get("end_before") or ""))
+    for index in accepted:
         if index < 0 or index >= len(suggestions):
             raise ValueError("Ein ausgewählter CV-Vorschlag existiert nicht mehr.")
         suggestion = suggestions[index]
         if not isinstance(suggestion, dict):
             raise ValueError("Ein ausgewählter CV-Vorschlag ist ungültig.")
+        if suggestion.get("kind") == "station_order":
+            continue
         original = suggestion.get("original_text")
         proposed = suggestion.get("proposed_text")
         if not isinstance(original, str) or not original.strip() or not isinstance(proposed, str) or not proposed.strip():

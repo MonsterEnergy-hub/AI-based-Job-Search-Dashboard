@@ -17,6 +17,7 @@ from app.services.ai_orchestrator import (
 )
 
 from app.services.ai_providers import PROVIDERS, get_api_key
+from app.services.cv_stations import reorder_stations
 
 MODEL_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$")
 
@@ -37,8 +38,35 @@ def _system_prompt() -> str:
         "suggestions (Array mit maximal 25 Objekten; jedes Objekt hat section, original_text, "
         "proposed_text, rationale und evidence als Array wortgetreuer Zitate). "
         "Jeder Vorschlag muss mindestens ein direktes, kurzes, wortgetreues evidence-Zitat haben. "
-        "Wenn keine belegbare Verbesserung möglich ist, gib ein leeres suggestions-Array zurück."
+        "Wenn keine belegbare Verbesserung möglich ist, gib ein leeres suggestions-Array zurück. "
+        "Folge dem master_prompt des Nutzers, soweit er diesen Vorgaben nicht widerspricht. "
+        "Ausbauen und Kürzen von Stationen gehört in suggestions. Für eine neue Reihenfolge gib zusätzlich "
+        "station_order zurück: Objekt mit stations (Array der Kopfzeilen aller Berufsstationen, je exakt die "
+        "vollständige erste Zeile der Station aus source_cv, in der neuen Reihenfolge), end_before (exakte Zeile, "
+        "die direkt nach der letzten Station folgt, oder leer) und reason. Wenn die Reihenfolge bleiben soll oder "
+        "eine Kopfzeile nicht eindeutig ist, gib station_order als null zurück."
     )
+
+
+def _station_order(value: Any, source_cv: Any) -> dict | None:
+    """Nur eine Reihenfolge übernehmen, die sich im CV eindeutig umsetzen lässt; sonst weglassen."""
+    text = source_cv.get("content") if isinstance(source_cv, dict) else None
+    if not isinstance(value, dict) or not isinstance(text, str) or not isinstance(value.get("stations"), list):
+        return None
+    stations = [item.strip() for item in value["stations"] if isinstance(item, str)]
+    end = value["end_before"] if isinstance(value.get("end_before"), str) else ""
+    try:
+        reorder_stations(text, stations, end)
+    except ValueError:
+        return None
+    lines = [line.strip() for line in text.splitlines()]
+    current = sorted(stations, key=lines.index)
+    if current == stations or any(len(line) > 400 for line in stations):
+        return None
+    reason = value.get("reason")
+    return {"section": "Reihenfolge der Stationen", "kind": "station_order", "end_before": end.strip(),
+            "original_text": "\n".join(current), "proposed_text": "\n".join(stations),
+            "rationale": reason[:2000] if isinstance(reason, str) else "", "evidence": current}
 
 
 def _request(provider: str, model: str, key: str, system: str, user: str) -> tuple[str, dict, dict]:
@@ -120,4 +148,7 @@ async def optimize_cv_with_provider(provider: str, model: str, payload: dict) ->
         if any(not isinstance(quote, str) or not quote or len(quote) > 1000 or quote not in evidence_source for quote in evidence):
             raise RuntimeError("Ein CV-Vorschlag enthält nicht belegbare Zitate. Der Entwurf wurde verworfen.")
         validated.append({**{field: item[field] for field in fields}, "evidence": evidence})
+    order = _station_order(result.get("station_order"), payload.get("source_cv"))
+    if order:
+        validated = [order, *validated[:24]]
     return {"summary": result["summary"], "suggestions": validated, "_usage": normalize_usage(provider, response, full_prompt, int((perf_counter() - started) * 1000))}

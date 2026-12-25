@@ -85,7 +85,7 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
     const result = await apiRequest<{ job_ids: string[]; new: number; known: number; note: string }>("/assistant/job-search",
       json("POST", { query: text, model, context_digest: approved }), { timeoutMs: 440_000 });
     await reloadJobs(); setFound(result.job_ids);
-    setNote(`${result.new} neue Stellen, ${result.known} bereits bekannt. ${result.note}`);
+    setNote([result.new === 0 ? "Keine neuen Stellen gefunden." : result.new === 1 ? "1 neue Stelle." : result.new + " neue Stellen.", result.known ? result.known + " bereits gezeigte ausgeblendet." : "", result.note].filter(Boolean).join(" "));
   }
 
   async function submit() {

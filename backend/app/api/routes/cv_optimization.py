@@ -22,6 +22,7 @@ from app.models.profile import CareerProfile
 from app.services.cv_optimization import optimize_cv_with_provider
 from app.services.cv_export import export_placeholders, placeholder_mapping, compose_cv_text, render_cv_docx
 from app.services.job_evaluation import payload_digest
+from app.services.master_prompts import active_prompt
 from app.services.master_knowledge import build_master_context, ensure_defaults
 from app.services.privacy import redact_personal_data, require_reviewed_redacted_text
 from app.services.ai_usage import record_usage
@@ -128,6 +129,7 @@ def _build_payload(db: Session, data: CVPreviewInput) -> tuple[dict, list[dict],
 
     raw = {
         "task": "Lebenslauf für die Zielrolle optimieren; Sprache des Ausgangs-CV beibehalten; keine Fakten erfinden.",
+        "master_prompt": active_prompt(db, "cv"),
         "target_role": data.target_role,
         "target_job_description": data.target_job_description,
         "source_cv": {"title": source.title, "content": source_scan["redacted_text"]},

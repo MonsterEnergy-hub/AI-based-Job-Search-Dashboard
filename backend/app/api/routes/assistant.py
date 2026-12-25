@@ -25,6 +25,8 @@ from app.models.job import Job
 from app.models.profile import CareerProfile
 from app.services.dashboard_chat import SEARCH_PROMPT, approval_digest, compact_context, master_instructions, parse_found_jobs, private_values, search_context, version_b_export
 from app.services.master_knowledge import _sanitize
+from app.services.master_prompts import active_prompt
+from app.services.seen_jobs import find_same_ad, seen_for_prompt, slug
 from sqlalchemy import select
 
 
@@ -106,7 +108,8 @@ class JobSearchInput(BaseModel):
 async def search_jobs(data: JobSearchInput, db: Session = Depends(get_db)):
     """Websuche über das Claude-Abo; Treffer bleiben unverifiziert und ohne Kategorie."""
     context = _approved_context(db, data.context_digest)
-    payload = _sanitize({"suchauftrag": data.query, "profil_kurzfassung": search_context(context)}, private_values(db))
+    payload = _sanitize({"suchauftrag": data.query, "profil_kurzfassung": search_context(context),
+                         "master_prompt": active_prompt(db, "search"), "bereits_gezeigt": seen_for_prompt(db)}, private_values(db))
     try:
         system, user, full_prompt, _ = prepare_ai_prompt("job_evaluation", SEARCH_PROMPT + master_instructions(db, with_roles=False), payload)
         started = perf_counter()
@@ -117,13 +120,17 @@ async def search_jobs(data: JobSearchInput, db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc)
     record_usage(db, "job_search", "claude_code", data.model,
                  normalize_usage("claude_code", response, full_prompt, int((perf_counter() - started) * 1000)))
-    ids, new = [], 0
+    ids: list[str] = []
+    known: set[str] = set()
     for item in found:
         url = normalize_url(item["url"])
-        job = db.scalar(select(Job).where(Job.original_url == url))
+        name = normalize_company_name(item["company"])
+        company = db.scalar(select(Company).where(Company.normalized_name == name))
+        job = find_same_ad(db, url=url, title=item["title"], company_id=company.id if company else None, location=item["location"])
         if job is None:
-            name = normalize_company_name(item["company"])
-            company = db.scalar(select(Company).where(Company.normalized_name == name))
+            # Sammelseiten zeigen mehrere Stellen unter derselben Adresse.
+            if db.scalar(select(Job.id).where(Job.original_url == url)):
+                url = f"{url}#{slug(item['title'])}"
             if company is None:
                 company = Company(name=item["company"], normalized_name=name)
                 db.add(company)
@@ -138,11 +145,11 @@ async def search_jobs(data: JobSearchInput, db: Session = Depends(get_db)):
             )
             db.add(job)
             db.flush()
-            new += 1
-        if job.id not in ids:
             ids.append(job.id)
+        elif job.id not in ids:
+            known.add(job.id)
     db.commit()
-    return {"job_ids": ids, "new": new, "known": len(ids) - new, "note": note}
+    return {"job_ids": ids, "new": len(ids), "known": len(known), "note": note}
 
 
 @router.post("/chat")

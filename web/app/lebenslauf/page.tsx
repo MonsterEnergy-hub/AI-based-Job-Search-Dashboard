@@ -5,15 +5,15 @@ import Link from "next/link";
 import { ArrowLeft, BookOpen, CheckCircle2, FileText, RefreshCw, Save, ShieldCheck, Sparkles } from "lucide-react";
 import { API_BASE_URL, apiRequest } from "../../lib/api";
 
-type ProviderId = "openai" | "anthropic" | "gemini";
+type ProviderId = "openai" | "anthropic" | "gemini" | "claude_code";
 type Provider = { id: ProviderId; name: string; connected: boolean; storage: string };
 type CVSource = { id: string; title: string; active: boolean; reviewed_for_ai: boolean; created_at: string };
-type Suggestion = { section: string; original_text: string; proposed_text: string; rationale: string; evidence: string[] };
+type Suggestion = { section: string; original_text: string; proposed_text: string; rationale: string; evidence: string[]; kind?: string };
 type Preview = { payload: Record<string, unknown>; findings: { category: string; placeholder: string }[]; review_digest: string; review_token: string; provider: string; model: string; requires_manual_confirmation: boolean; notice: string };
 type Draft = { id: string; source_item_id: string; source_title: string; target_role: string; provider: string; model: string; summary: string; suggestions: Suggestion[]; created_at: string; updated_at: string };
 type ExportPreview = { draft_id: string; source_title: string; target_role: string; placeholders: { placeholder: string; category: string }[]; can_restore_private_data: boolean; notice: string };
 
-const providerNames: Record<ProviderId, string> = { openai: "OpenAI", anthropic: "Claude", gemini: "Google Gemini" };
+const providerNames: Record<ProviderId, string> = { claude_code: "Claude (dein Abo)", openai: "OpenAI", anthropic: "Claude (API)", gemini: "Google Gemini" };
 const findingNames: Record<string, string> = { email: "E-Mail", phone: "Telefonnummer", swiss_ahv: "AHV-Nummer", iban: "IBAN", street_address: "Strassenadresse", postal_address: "Postadresse", name: "Name", manual_personal: "Private Angabe" };
 
 export default function CVOptimizationPage() {
@@ -55,6 +55,12 @@ export default function CVOptimizationPage() {
   }
 
   useEffect(() => {
+    const jobId = new URLSearchParams(window.location.search).get("stelle");
+    if (jobId) apiRequest<{ id: string; title: string; description: string | null; company: { name: string } }[]>("/jobs").then((jobs) => {
+      const job = jobs.find((item) => item.id === jobId);
+      if (!job) throw new Error();
+      setTargetRole((job.title + " bei " + job.company.name).slice(0, 250)); setJobDescription(job.description ?? "");
+    }).catch(() => setError("Die Stelle konnte nicht geladen werden. Trage sie bitte von Hand ein."));
     void refreshLocalData().catch((err: unknown) => setError(err instanceof Error ? err.message : "Lokale Daten konnten nicht geladen werden."));
   }, []);
 
@@ -213,7 +219,7 @@ export default function CVOptimizationPage() {
       {sources.length === 0 && <p className="provider-storage">Noch kein CV importiert. <Link href="/einstellungen/wissen">Im Master-Wissen Lebenslauf hinzufügen</Link>.</p>}
       {selectedSource && (!selectedSource.active || !selectedSource.reviewed_for_ai) && <p className="status-error">Dieser Lebenslauf ist nicht aktiv oder noch nicht für KI freigegeben. Bitte prüfe ihn zuerst unter <Link href="/einstellungen/wissen">Master-Wissen</Link>.</p>}
       <label className="provider-key-label">Zielposition<input value={targetRole} onChange={(event) => { setTargetRole(event.target.value); clearPreview(); }} maxLength={250} placeholder="z. B. Senior Marketing Manager"/></label>
-      <label className="provider-key-label">Stellenbeschreibung <span className="field-hint">Optional, aber empfohlen. Der Text wird lokal auf persönliche Angaben geprüft.</span><textarea rows={7} value={jobDescription} onChange={(event) => { setJobDescription(event.target.value); clearPreview(); }} maxLength={30000} placeholder="Füge hier die Stellenbeschreibung ein …"/></label>
+      <label className="provider-key-label">Stellenbeschreibung <span className="field-hint">Füge am besten das ganze Inserat ein; die Kurzfassung aus der Suche reicht oft nicht. Der Text wird lokal auf persönliche Angaben geprüft.</span><textarea rows={7} value={jobDescription} onChange={(event) => { setJobDescription(event.target.value); clearPreview(); }} maxLength={30000} placeholder="Füge hier die Stellenbeschreibung ein …"/></label>
       <label className="provider-key-label">KI-Anbieter und Modell
         <div className="ai-evaluation-selects">
           <select value={provider} onChange={(event) => setProvider(event.target.value as ProviderId)}><option value="">Anbieter wählen</option>{availableProviders.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
@@ -244,8 +250,8 @@ export default function CVOptimizationPage() {
       {activeDraft.suggestions.map((item, index) => <article className="cv-suggestion" key={index}>
         <div className="cv-suggestion-head"><strong>{index + 1}. {item.section}</strong><span>Beleg vorhanden</span></div>
         <label className="ai-confirm-label"><input type="checkbox" checked={acceptedSuggestions.includes(index)} onChange={(event) => setAcceptedSuggestions((current) => event.target.checked ? [...current, index] : current.filter((value) => value !== index))}/> Diesen Vorschlag in den DOCX-Lebenslauf übernehmen</label>
-        <label className="provider-key-label">Bisheriger Text<textarea rows={3} value={item.original_text} onChange={(event) => updateSuggestion(index, { original_text: event.target.value })}/></label>
-        <label className="provider-key-label">Optimierter Vorschlag<textarea rows={4} value={item.proposed_text} onChange={(event) => updateSuggestion(index, { proposed_text: event.target.value })}/></label>
+        <label className="provider-key-label">{item.kind === "station_order" ? "Bisherige Reihenfolge" : "Bisheriger Text"}<textarea rows={3} readOnly={item.kind === "station_order"} value={item.original_text} onChange={(event) => updateSuggestion(index, { original_text: event.target.value })}/></label>
+        <label className="provider-key-label">{item.kind === "station_order" ? "Neue Reihenfolge (Zeilen nur verschieben, nicht umbenennen)" : "Optimierter Vorschlag"}<textarea rows={4} value={item.proposed_text} onChange={(event) => updateSuggestion(index, { proposed_text: event.target.value })}/></label>
         <p><strong>Warum?</strong> {item.rationale}</p>
         <div className="cv-evidence"><strong>Belege aus dem Master-Wissen</strong>{item.evidence.map((quote, quoteIndex) => <blockquote key={quoteIndex}>{quote}</blockquote>)}</div>
       </article>)}

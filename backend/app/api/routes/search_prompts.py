@@ -11,6 +11,7 @@ from app.services.privacy import redact_personal_data
 from app.services.master_knowledge import build_master_context, ensure_defaults
 from app.models.search_prompt import SearchPrompt
 from app.schemas.search_prompt import PromptGenerateInput, PromptSaveInput, SearchPromptRead
+from app.services.master_prompts import DEFAULT_PROMPTS, MAX_PROMPT_CHARS
 from app.services.prompt_generator import generate_all
 
 router = APIRouter(prefix="/search-prompts", tags=["Suchprompt-Generator"])
@@ -68,6 +69,8 @@ def generate_prompts(payload: PromptGenerateInput, db: Session = Depends(get_db)
 @router.post("", response_model=SearchPromptRead, status_code=201)
 def save_edited_prompt(payload: PromptSaveInput, db: Session = Depends(get_db)):
     """Bearbeitete Fassung als neue Version speichern; frühere Versionen bleiben erhalten."""
+    if payload.platform in DEFAULT_PROMPTS and len(payload.prompt_text) > MAX_PROMPT_CHARS:
+        raise HTTPException(status_code=422, detail="Dieser Master-Prompt ist zu lang. Höchstens 6000 Zeichen, damit jede Anfrage sparsam bleibt.")
     profile = db.scalar(select(CareerProfile).order_by(CareerProfile.created_at).limit(1))
     if profile is None:
         raise HTTPException(status_code=409, detail="Bitte zuerst ein Karriereprofil erstellen.")
@@ -79,6 +82,11 @@ def save_edited_prompt(payload: PromptSaveInput, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(record)
     return record
+
+
+@router.get("/defaults")
+def default_prompts():
+    return DEFAULT_PROMPTS
 
 
 @router.get("", response_model=list[SearchPromptRead])

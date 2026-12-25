@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { CATEGORIES, type Application, type Job } from "./types";
 
@@ -24,6 +25,7 @@ export default function JobCard({ job, application, onCategory, onRate }: {
           {application?.status === "Angebote" && <option value="Angebote">Angebote</option>}
         </select>
         <a href={job.original_url} target="_blank" rel="noreferrer">Originalinserat <ExternalLink size={14}/></a>
+        <Link href={"/lebenslauf?stelle=" + encodeURIComponent(job.id)}>Lebenslauf anpassen</Link>
         {job.verification_status === "Unverifiziert" && <span className="dash-muted">Noch nicht geprüft</span>}
       </div>
     </div>

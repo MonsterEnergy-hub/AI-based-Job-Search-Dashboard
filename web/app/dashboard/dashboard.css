@@ -34,3 +34,4 @@
 @media(max-width:1020px){.ikigai-card{grid-template-columns:230px minmax(0,1fr)}.ikigai-terms{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);padding:16px 0 0}.dash-columns{grid-template-columns:1fr}.prompt{height:480px}}
 @media(max-width:640px){.dash-top{flex-wrap:wrap}.ikigai-card{grid-template-columns:1fr}.dash-card{padding:15px}.ticker-row{flex-wrap:wrap}.ticker-row h2{width:100%}.ticker-row button{flex:1 0 45%}.ticker-list li{grid-template-columns:minmax(0,1fr) auto}.chat-options{flex-wrap:wrap}.chat-options select{flex:1 1 40%}.job-result{grid-template-columns:1fr}.job-score{display:flex;align-items:baseline;gap:6px}}
 @media(prefers-reduced-motion:reduce){.dash *{transition:none!important}}
+.dash .prompt-kinds button{flex:1;justify-content:center;padding:5px 8px}

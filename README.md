@@ -11,7 +11,7 @@ Kennst du das? Zwölf offene Tabs, drei Lebenslauf-Versionen, und bei wem wollte
 - **Du weisst, wonach du suchst.** 50 Fragen führen dich zu deinem Ikigai und zu Suchbegriffen, die du direkt auf LinkedIn, Indeed oder jobs.ch verwendest.
 - **Du erkennst schneller, was passt.** Claude sucht Stellen, auch auf Karriereseiten von Firmen, und bewertet sie von 1 bis 10 mit Begründung. Deine eigene Bewertung fliesst in die nächste Suche ein.
 - **Du vergisst niemanden.** Der Life Ticker zeigt, was dich interessiert, wo du im Rennen bist und wann es Zeit ist, dich wieder zu melden: eine Woche nach der Bewerbung.
-- **Du bleibst du.** CareerOS schlägt Verbesserungen für deinen Lebenslauf vor und belegt jede mit deinen Unterlagen. Du entscheidest, was hineinkommt.
+- **Du bleibst du.** CareerOS passt deinen Lebenslauf an jede Stelle an: Stationen umordnen, ausbauen, kürzen. Jeder Vorschlag ist mit deinen Unterlagen belegt. Du entscheidest, was hineinkommt.
 
 ## In vier Schritten startklar
 
@@ -35,7 +35,6 @@ Profil, Lebenslauf und Bewerbungen liegen auf deinem Computer. An die KI geht nu
 CareerOS ist eine Vorschau, noch kein fertiges Produkt.
 
 - Der Start wird auf macOS und Windows automatisch getestet, die Claude-Anbindung im Alltag noch nicht.
-- Stationen im Lebenslauf je Stelle umordnen, ausbauen oder kürzen: ist geplant.
 - LinkedIn und Indeed liest CareerOS nicht automatisch aus. Du bekommst Suchbegriffe und Direktlinks.
 - Der Umschalter **B · Claude** führt zu einer privaten Online-Version, die nur der Besitzer öffnen kann. Den Quelltext findest du in [`version-b`](version-b/index.html).
 

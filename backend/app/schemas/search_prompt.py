@@ -8,7 +8,7 @@ class PromptGenerateInput(BaseModel):
 
 
 class PromptSaveInput(BaseModel):
-    platform: str = Field(default="general", pattern="^(general|linkedin|indeed|jobs_ch|jobscout24|company_sites)$")
+    platform: str = Field(default="general", pattern="^(general|linkedin|indeed|jobs_ch|jobscout24|company_sites|search|cv)$")
     prompt_text: str = Field(min_length=20, max_length=120_000)
 
 

@@ -2,7 +2,7 @@
 
 ## Dashboard A/B — offen
 - [ ] Version A mit echter Claude-Abo-Anmeldung auf macOS und Windows testen (Chat, Websuche)
-- [ ] Lebenslauf: Stationen je Zielstelle umordnen, ausbauen und kürzen, inklusive DOCX-Export
+- [x] Lebenslauf: Stationen je Zielstelle umordnen, ausbauen und kürzen, inklusive DOCX-Export
 - [ ] Lernsignale aus 1–5-Bewertungen auch in den Suchgewichten automatisch vorschlagen
 
 ## Aktueller Stand
