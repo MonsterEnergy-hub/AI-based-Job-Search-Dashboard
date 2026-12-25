@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import hashlib
+import asyncio
 import json
 import re
 from time import perf_counter
 from typing import Any
 
-from app.services import claude_code
+from app.services import claude_code, codex
 from app.services.ai_usage import normalize_usage
 from app.services.ai_orchestrator import (
     MAX_PROVIDER_RESPONSE,
@@ -54,6 +55,11 @@ async def list_provider_models(provider: str) -> list[str]:
         if not current["connected"]:
             raise RuntimeError(current["message"])
         return list(claude_code.MODELS)
+    if provider == codex.PROVIDER_ID:
+        current = codex.status()
+        if not current["connected"]:
+            raise RuntimeError(current["message"])
+        return await asyncio.to_thread(codex.models)
     if provider not in PROVIDERS:
         raise ValueError("Unbekannter KI-Anbieter.")
     key = get_api_key(provider)

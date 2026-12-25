@@ -44,7 +44,7 @@ export default function CVOptimizationPage() {
   async function refreshLocalData() {
     const [sourceData, providerData, draftData] = await Promise.all([
       apiRequest<CVSource[]>("/cv-optimization/sources"),
-      apiRequest<Provider[]>("/providers"),
+      apiRequest<Provider[]>("/providers").then((rows) => rows.filter((item) => String(item.id) !== "codex")),
       apiRequest<Draft[]>("/cv-optimization/drafts"),
     ]);
     setSources(sourceData);

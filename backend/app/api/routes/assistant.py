@@ -9,12 +9,12 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import PlainTextResponse
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 import httpx
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.services import claude_code
+from app.services import claude_code, codex
 from app.services.ai_orchestrator import bounded_post, prepare_ai_prompt, response_text
 from app.services.ai_providers import PROVIDERS, get_api_key
 from app.services.ai_usage import normalize_usage, record_usage
@@ -23,7 +23,7 @@ from app.models.assistant_conversation import AssistantConversation
 from app.models.company import Company
 from app.models.job import Job
 from app.models.profile import CareerProfile
-from app.services.dashboard_chat import SEARCH_PROMPT, approval_digest, compact_context, master_instructions, parse_found_jobs, private_values, search_context, version_b_export
+from app.services.dashboard_chat import SEARCH_PROMPT, approval_digest, compact_context, master_instructions, parse_found_jobs, private_values, search_context, version_b_export, related_terms, search_range
 from app.services.master_knowledge import _sanitize
 from app.services.master_prompts import active_prompt
 from app.services.seen_jobs import find_same_ad, seen_for_prompt, slug, without_tracking
@@ -55,7 +55,7 @@ class ChatMessage(BaseModel):
 
 
 class ChatInput(BaseModel):
-    provider: Literal["openai", "anthropic", "gemini", "claude_code"]
+    provider: Literal["openai", "anthropic", "gemini", "claude_code", "codex"]
     model: str = Field(min_length=1, max_length=120)
     messages: list[ChatMessage] = Field(min_length=1, max_length=20)
     conversation_id: str | None = Field(default=None, max_length=36)
@@ -154,7 +154,40 @@ def _remember(conversation: AssistantConversation, question: str, answer: str, p
         conversation.title = question[:72].strip()
 
 
+class SearchRange(BaseModel):
+    score_min: int = Field(ge=1, le=10)
+    score_max: int = Field(ge=1, le=10)
+    rating_min: int = Field(ge=1, le=5)
+    rating_max: int = Field(ge=1, le=5)
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.score_min > self.score_max or self.rating_min > self.rating_max:
+            raise ValueError("«Von» darf nicht grösser sein als «bis».")
+        return self
+
+
+def _profile(db: Session) -> CareerProfile | None:
+    return db.scalar(select(CareerProfile).order_by(CareerProfile.created_at).limit(1))
+
+
+@router.get("/search-range")
+def get_search_range(db: Session = Depends(get_db)):
+    return search_range(_profile(db))
+
+
+@router.put("/search-range")
+def save_search_range(data: SearchRange, db: Session = Depends(get_db)):
+    profile = _profile(db)
+    if profile is None:
+        raise HTTPException(status_code=409, detail="Bitte zuerst ein Karriereprofil erstellen.")
+    profile.preferences = {**(profile.preferences or {}), "search_range": data.model_dump()}
+    db.commit()
+    return data
+
+
 class JobSearchInput(BaseModel):
+    provider: Literal["claude_code", "codex"] = "claude_code"
     query: str = Field(min_length=3, max_length=600)
     model: str = Field(default="sonnet", max_length=120)
     context_digest: str = Field(min_length=64, max_length=64)
@@ -163,27 +196,44 @@ class JobSearchInput(BaseModel):
 
 @router.post("/job-search")
 async def search_jobs(data: JobSearchInput, db: Session = Depends(get_db)):
-    """Websuche über das Claude-Abo; Treffer bleiben unverifiziert und ohne Kategorie."""
+    """Websuche über das Claude- oder ChatGPT-Abo; Treffer bleiben unverifiziert und ohne Kategorie."""
     context = _approved_context(db, data.context_digest)
     conversation = db.get(AssistantConversation, data.conversation_id) if data.conversation_id else None
     if data.conversation_id and conversation is None:
         raise HTTPException(status_code=404, detail="Chatverlauf nicht gefunden.")
-    payload = _sanitize({"suchauftrag": data.query, "profil_kurzfassung": search_context(context),
+    bounds = search_range(_profile(db))
+    summary_context = search_context(context)
+    summary_context["bewertete_stellen"] = [
+        row for row in summary_context["bewertete_stellen"]
+        if bounds["rating_min"] <= (row.get("persoenlich_1_5") or 0) <= bounds["rating_max"]]
+    payload = _sanitize({"suchauftrag": data.query, "profil_kurzfassung": summary_context,
+                         "bereich": {"score": f"{bounds['score_min']} bis {bounds['score_max']} von 10",
+                                     "vorbild_bewertungen": f"{bounds['rating_min']} bis {bounds['rating_max']} von 5"},
                          "master_prompt": active_prompt(db, "search"), "bereits_gezeigt": seen_for_prompt(db)}, private_values(db))
     try:
         system, user, full_prompt, _ = prepare_ai_prompt("job_evaluation", SEARCH_PROMPT + master_instructions(db, with_roles=False), payload)
         started = perf_counter()
-        response = await claude_code.complete(system, user, data.model, tools=("WebSearch",), timeout=420)
-        found, note = parse_found_jobs(response_text("claude_code", response))
+        connector = codex if data.provider == "codex" else claude_code
+        response = await connector.complete(system, user, data.model, tools=("WebSearch",), timeout=420)
+        found, note = parse_found_jobs(response_text(data.provider, response))
     except (RuntimeError, ValueError) as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from None
     now = datetime.now(timezone.utc)
-    record_usage(db, "job_search", "claude_code", data.model,
-                 normalize_usage("claude_code", response, full_prompt, int((perf_counter() - started) * 1000)))
-    ids, known = _store_found(db, found, source="Claude-Websuche", provider="claude_code", model=data.model)
+    record_usage(db, "job_search", data.provider, data.model,
+                 normalize_usage(data.provider, response, full_prompt, int((perf_counter() - started) * 1000)))
+    inside = [item for item in found if bounds["score_min"] <= item["score"] <= bounds["score_max"]]
+    if len(inside) < len(found):
+        note = f"{len(found) - len(inside)} ausserhalb deines Score-Bereichs ausgeblendet. {note}".strip()
+    found = inside
+    terms = related_terms(response_text(data.provider, response))
+    profile = _profile(db)
+    if profile is not None and terms:
+        profile.preferences = {**(profile.preferences or {}), "related_terms": terms}
+    ids, known = _store_found(db, found, source="ChatGPT-Websuche" if data.provider == "codex" else "Claude-Websuche",
+                              provider=data.provider, model=data.model)
     summary = _search_summary(db, ids, known, note)
     if conversation is not None:
-        _remember(conversation, f"Stellensuche: {data.query}", summary, "claude_code", data.model)
+        _remember(conversation, f"Stellensuche: {data.query}", summary, data.provider, data.model)
         db.commit()
     return {"job_ids": ids, "new": len(ids), "known": known, "note": note, "summary": summary}
 
@@ -193,7 +243,7 @@ async def assistant_chat(data: ChatInput, db: Session = Depends(get_db)):
     if not MODEL_ID.fullmatch(data.model):
         raise HTTPException(status_code=422, detail="Ungültige Modellkennung.")
     key = get_api_key(data.provider)
-    if data.provider != "claude_code" and not key:
+    if data.provider not in ("claude_code", "codex") and not key:
         raise HTTPException(status_code=409, detail="Für diesen KI-Anbieter ist kein lokaler API-Schlüssel hinterlegt.")
     system_prompt = (
         "Du bist der CareerOS-Karriereassistent. Antworte auf Deutsch (Schweizer Hochdeutsch), "
@@ -245,6 +295,8 @@ async def assistant_chat(data: ChatInput, db: Session = Depends(get_db)):
     try:
         if data.provider == "claude_code":
             response = await claude_code.complete(system, user, data.model)
+        elif data.provider == "codex":
+            response = await codex.complete(system, user, data.model)
         else:
             response = await bounded_post(url, headers, body)
         answer = response_text(data.provider, response)

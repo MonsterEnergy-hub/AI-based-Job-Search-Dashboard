@@ -6,7 +6,7 @@ from typing import Any
 
 import httpx
 
-from app.services import claude_code
+from app.services import claude_code, codex
 
 PROVIDERS = {
     "openai": {"label": "OpenAI", "env": "OPENAI_API_KEY", "url": "https://api.openai.com/v1/models"},
@@ -74,6 +74,14 @@ def provider_status() -> list[dict[str, Any]]:
         "storage": "Claude-Code-Anmeldung" if subscription["connected"] else "Nicht verbunden",
         "message": subscription["message"],
     }]
+    chatgpt = codex.status()
+    statuses.append({
+        "id": codex.PROVIDER_ID,
+        "name": "ChatGPT (dein Abo)",
+        "connected": chatgpt["connected"],
+        "storage": "Codex-Anmeldung" if chatgpt["connected"] else "Nicht verbunden",
+        "message": chatgpt["message"],
+    })
     for provider, config in PROVIDERS.items():
         key_from_keyring = False
         if backend:
@@ -98,6 +106,9 @@ def provider_status() -> list[dict[str, Any]]:
 async def test_provider(provider: str) -> dict[str, Any]:
     if provider == claude_code.PROVIDER_ID:
         current = await asyncio.to_thread(claude_code.status, refresh=True)
+        return {"success": current["connected"], "message": current["message"]}
+    if provider == codex.PROVIDER_ID:
+        current = await asyncio.to_thread(codex.status, refresh=True)
         return {"success": current["connected"], "message": current["message"]}
     if provider not in PROVIDERS:
         raise ValueError("Unbekannter KI-Anbieter.")

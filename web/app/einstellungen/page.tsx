@@ -23,6 +23,7 @@ export default function SettingsPage() {
   const [settingsMessage, setSettingsMessage] = useState("");
 
   const subscription = providers.find((provider) => provider.id === "claude_code");
+  const chatgpt = providers.find((provider) => provider.id === "codex");
 
   async function refresh() {
     try {
@@ -125,6 +126,13 @@ export default function SettingsPage() {
       {!subscription?.connected && <p className="provider-storage">Einrichten: 1. Claude Code installieren. 2. Im Terminal «claude auth login» ausführen und mit deinem Claude-Konto anmelden. 3. Hier prüfen.</p>}
       <div className="provider-actions"><button className="secondary-button" disabled={busy === "claude_codetest"} onClick={() => void action("claude_code", "test")}><Plug size={14}/> Verbindung prüfen</button></div>
       {feedback?.provider === "claude_code" && <p className={feedback.success ? "status-success provider-feedback" : "status-error provider-feedback"}>{feedback.message}</p>}
+    </section>
+    <section className="provider-setting-card" style={{ marginBottom: 20 }}>
+      <div className="provider-setting-top"><div className="provider-logo">O</div><div className="provider-setting-info"><h2>ChatGPT mit deinem Abo</h2><p>Nutzt das auf diesem Computer installierte Codex CLI für Chat und Stellensuche. Kein API-Schlüssel, keine API-Kosten. Nur für deine persönliche Nutzung.</p></div><span className={chatgpt?.connected ? "provider-state connected" : "provider-state"}>{chatgpt?.connected ? "Verbunden" : "Nicht verbunden"}</span></div>
+      <p className="provider-storage">{chatgpt?.message ?? "Status wird geladen …"}</p>
+      {!chatgpt?.connected && <p className="provider-storage">Einrichten: 1. Codex CLI installieren. 2. Im Terminal «codex login» ausführen und «Sign in with ChatGPT» wählen. 3. Hier prüfen.</p>}
+      <div className="provider-actions"><button className="secondary-button" disabled={busy === "codextest"} onClick={() => void action("codex", "test")}><Plug size={14}/> Verbindung prüfen</button></div>
+      {feedback?.provider === "codex" && <p className={feedback.success ? "status-success provider-feedback" : "status-error provider-feedback"}>{feedback.message}</p>}
     </section>
     <div className="provider-settings">
       {[

@@ -16,7 +16,7 @@ def normalize_usage(provider: str, response: dict, input_text: str, duration_ms:
         details = usage.get("prompt_tokens_details") or {}
         cached = details.get("cached_tokens") if isinstance(details, dict) else None
         cache_write = details.get("cache_write_tokens") if isinstance(details, dict) else None
-    elif provider in ("anthropic", "claude_code"):
+    elif provider in ("anthropic", "claude_code", "codex"):
         input_tokens = usage.get("input_tokens")
         output_tokens = usage.get("output_tokens")
         cached = usage.get("cache_read_input_tokens")

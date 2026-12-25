@@ -35,3 +35,5 @@
 @media(max-width:640px){.dash-top{flex-wrap:wrap}.ikigai-card{grid-template-columns:1fr}.dash-card{padding:15px}.ticker-row{flex-wrap:wrap}.ticker-row h2{width:100%}.ticker-row button{flex:1 0 45%}.ticker-list li{grid-template-columns:minmax(0,1fr) auto}.chat-options{flex-wrap:wrap}.chat-options select{flex:1 1 40%}.job-result{grid-template-columns:1fr}.job-score{display:flex;align-items:baseline;gap:6px}}
 @media(prefers-reduced-motion:reduce){.dash *{transition:none!important}}
 .dash .prompt-kinds button{flex:1;justify-content:center;padding:5px 8px}
+
+.dash .search-rules{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center}.dash .search-rules h2{margin:0;flex-basis:100%}.dash .search-rules fieldset{border:0;padding:0;margin:0;min-width:0}.dash .search-rules legend{font-weight:600;padding:0}.dash .range-row{display:flex;gap:12px;margin:6px 0}.dash .range-row label{display:flex;align-items:center;gap:6px}.dash .range-row input{width:72px;font-size:16px;padding:6px 8px}.dash .search-rules p{margin:0}

@@ -138,7 +138,7 @@ export default function JobsPage() {
   const [addingApplication, setAddingApplication] = useState<string | null>(null);
   const [applicationFeedback, setApplicationFeedback] = useState<Record<string, string>>({});
 
-  useEffect(() => { apiRequest<Provider[]>("/providers").then(setProviders).catch(()=>setProviders([])); }, []);
+  useEffect(() => { apiRequest<Provider[]>("/providers").then((rows) => setProviders(rows.filter((item) => String(item.id) !== "codex"))).catch(()=>setProviders([])); }, []);
   useEffect(() => {
     apiRequest<ApplicationSummary[]>("/applications")
       .then(data => setApplicationJobIds(data.map(item => item.job_id)))

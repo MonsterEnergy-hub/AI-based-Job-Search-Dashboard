@@ -10,6 +10,8 @@ import { errorText, json, type Application, type Job } from "./types";
 type Line = { role: "user" | "assistant"; content: string; ids?: string[] };
 const DEFAULT_QUERY = "Passende Stellen gemäss meinem Profil und Master-Prompt";
 const APPROVAL = "careeros-profile-approval";
+/** Verbindungen über ein Abo: nur sie dürfen die Stellensuche ausführen. */
+const SUBSCRIPTIONS = ["claude_code", "codex"];
 type Provider = { id: string; name: string; connected: boolean; message?: string };
 type Context = { available: boolean; context: unknown; digest: string | null };
 type Conversation = { id: string; title: string };
@@ -35,7 +37,10 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
   const approval = useRef<HTMLDetailsElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
-  const subscription = providers?.find((item) => item.id === "claude_code");
+  const selected = providers?.find((item) => item.id === provider);
+  const canSearch = Boolean(selected?.connected) && SUBSCRIPTIONS.includes(provider);
+  const assistant = provider === "codex" ? "ChatGPT" : "Claude";
+  const subscriptions = providers?.filter((item) => SUBSCRIPTIONS.includes(item.id)) ?? [];
   const useProfile = Boolean(approved && context?.digest === approved);
 
   useEffect(() => {
@@ -96,7 +101,7 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
     setMode("chat"); setInput(""); setLines((current) => [...current, question]);
     try {
       const result = await apiRequest<{ job_ids: string[]; summary: string }>("/assistant/job-search",
-        json("POST", { query: text, model, context_digest: approved, conversation_id: id }), { timeoutMs: 440_000 });
+        json("POST", { query: text, provider, model, context_digest: approved, conversation_id: id }), { timeoutMs: 440_000 });
       await reloadJobs(); setFound(result.job_ids);
       setLines((current) => [...current, { role: "assistant", content: result.summary, ids: result.job_ids }]);
       setConversations(await apiRequest<Conversation[]>("/assistant/conversations"));
@@ -107,7 +112,7 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
   useEffect(() => {
     if (!searchRequest || busy) return;
     document.getElementById("chat-title")?.scrollIntoView({ behavior: "smooth" });
-    if (!model || !subscription?.connected || provider !== "claude_code") { setError("Die Suche braucht dein verbundenes Claude-Abo."); return; }
+    if (!model || !canSearch) { setError("Die Suche braucht dein verbundenes Claude- oder ChatGPT-Abo."); return; }
     if (!useProfile) { setMode("search"); setError("Gib zuerst dein Profil frei, dann starte die Suche nochmals."); if (approval.current) approval.current.open = true; return; }
     void run(() => searchJobs(DEFAULT_QUERY));
   }, [searchRequest]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -128,7 +133,7 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
   const known = new Map(applications.map((item) => [item.job_id, item]));
   const shown = found.length ? found.map((id) => jobs.find((job) => job.id === id)).filter((job): job is Job => Boolean(job))
     : jobs.filter((job) => !known.has(job.id)).slice(0, 10);
-  const searchBlocked = mode === "search" && (!subscription?.connected || provider !== "claude_code" || !useProfile);
+  const searchBlocked = mode === "search" && (!canSearch || !useProfile);
 
   return <section className="dash-card chat" aria-labelledby="chat-title">
     <header className="chat-head"><h2 id="chat-title">KI-Chat</h2>
@@ -143,7 +148,7 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
       {mode === "chat" && <><select aria-label="Früherer Chat" value={conversationId ?? ""} onChange={(event) => void openConversation(event.target.value)}><option value="">Neuer Chat</option>{conversations.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
         <button type="button" className="icon-button" aria-label="Neuen Chat beginnen" onClick={() => void openConversation("")}><Plus size={17}/></button></>}
     </div>
-    {providers && !subscription?.connected && <p className="dash-notice">{subscription?.message ?? "Die lokale API ist nicht erreichbar."} <Link href="/einstellungen">Verbindung ansehen</Link></p>}
+    {providers && !subscriptions.some((item) => item.connected) && <p className="dash-notice">{selected?.message ?? subscriptions[0]?.message ?? "Die lokale API ist nicht erreichbar."} <Link href="/einstellungen">Verbindung ansehen</Link></p>}
 
     <div className="chat-scroll" aria-live="polite" ref={scroller}>
       {mode === "chat" ? <>
@@ -157,7 +162,7 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
         {!found.length && shown.length > 0 && <p className="dash-muted">Gefundene Stellen, die du noch nicht abgelegt hast</p>}
         {shown.map((job) => <JobCard key={job.id} job={job} application={known.get(job.id)} onCategory={onCategory} onRate={onRate}/>)}
       </>}
-      {busy && <p className="dash-muted">{mode === "chat" ? "Claude antwortet …" : "Claude durchsucht das Web. Das kann einige Minuten dauern …"}</p>}
+      {busy && <p className="dash-muted">{mode === "chat" && !lines.at(-1)?.content.startsWith("Stellensuche:") ? assistant + " antwortet …" : assistant + " durchsucht das Web. Das kann einige Minuten dauern …"}</p>}
     </div>
 
     {error && <p className="dash-error" role="alert">{error}</p>}
@@ -169,7 +174,7 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
     <form className="chat-form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <textarea rows={2} aria-label={mode === "chat" ? "Nachricht" : "Suchauftrag"} value={input} maxLength={mode === "chat" ? 8000 : 600} onChange={(event) => setInput(event.target.value)}
         onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (!searchBlocked) void submit(); } }}
-        placeholder={mode === "chat" ? "Nachricht an Claude" : "z. B. Projektleitung Bildung, Zürich, 80 bis 100 Prozent"}/>
+        placeholder={mode === "chat" ? "Nachricht an " + assistant : "z. B. Projektleitung Bildung, Zürich, 80 bis 100 Prozent"}/>
       <button type="submit" className="dash-primary" aria-label={mode === "chat" ? "Senden" : "Stellen suchen"} disabled={busy || !input.trim() || !model || searchBlocked}>{mode === "chat" ? <ArrowUp size={18}/> : <Search size={18}/>}</button>
     </form>
   </section>;

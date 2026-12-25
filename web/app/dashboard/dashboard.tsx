@@ -6,6 +6,7 @@ import HeaderControls, { type Version } from "./header-controls";
 import IkigaiPanel from "./ikigai-panel";
 import LifeTicker from "./life-ticker";
 import PromptPanel from "./prompt-panel";
+import SearchRules from "./search-rules";
 import VersionB from "./version-b";
 import { errorText, json, type Application, type Job, type Profile } from "./types";
 import "./dashboard.css";
@@ -72,10 +73,11 @@ export default function Dashboard() {
     </header>
     {error && <p className="dash-error" role="alert">{error}</p>}
     {version === "b" ? <VersionB/> : <>
+      <SearchRules onStartSearch={() => setSearchRequest((value) => value + 1)}/>
       <IkigaiPanel profile={profile} terms={search.terms} location={search.location}/>
       <LifeTicker applications={applications} onMove={(item, status) => void move(item, status)}/>
       <div className="dash-columns">
-        <ChatPanel searchRequest={searchRequest} jobs={jobs} applications={applications} reloadJobs={loadJobs} reviewKey={String(reviewKey)} onCategory={(job, status) => void categorize(job, status)} onRate={(job, value) => void rate(job, value)}/>
+        <ChatPanel searchRequest={searchRequest} jobs={jobs} applications={applications} reloadJobs={async () => { await Promise.all([loadJobs(), loadProfile()]); }} reviewKey={String(reviewKey)} onCategory={(job, status) => void categorize(job, status)} onRate={(job, value) => void rate(job, value)}/>
         <PromptPanel onStartSearch={() => setSearchRequest((value) => value + 1)} adding={adding} onAddingDone={() => setAdding(false)}/>
       </div>
     </>}

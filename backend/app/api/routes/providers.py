@@ -10,7 +10,7 @@ from app.services.ai_orchestrator import recommend_model
 
 router = APIRouter(prefix="/providers", tags=["KI-Verbindungen"])
 KeyProviderId = Literal["openai", "anthropic", "gemini"]
-ProviderId = Literal["openai", "anthropic", "gemini", "claude_code"]
+ProviderId = Literal["openai", "anthropic", "gemini", "claude_code", "codex"]
 
 
 class ProviderKeyInput(BaseModel):
@@ -33,6 +33,11 @@ async def get_provider_models(
             return {"provider": provider, "models": models, "recommendation": {
                 "model": claude_code.DEFAULT_MODELS[task], "quality_tier": "balanced",
                 "reason": "Sparsame Empfehlung, damit dein Abo-Kontingent länger reicht. Du kannst das Modell jederzeit ändern.",
+            }}
+        if provider == "codex":
+            return {"provider": provider, "models": models, "recommendation": {
+                "model": models[0] if models else None, "quality_tier": "balanced",
+                "reason": "Sparsame Empfehlung für dein Abo-Kontingent.",
             }}
         return {"provider": provider, "models": models, "recommendation": recommend_model(models, "job_evaluation" if task == "chat" else task)}
     except RuntimeError as exc:

@@ -192,7 +192,7 @@ def response_text(provider: str, response: dict) -> str:
     try:
         if provider == "openai":
             return response["choices"][0]["message"]["content"]
-        if provider in ("anthropic", "claude_code"):
+        if provider in ("anthropic", "claude_code", "codex"):
             return "".join(part.get("text", "") for part in response["content"] if part.get("type") == "text")
         return "".join(part.get("text", "") for part in response["candidates"][0]["content"]["parts"])
     except (KeyError, IndexError, TypeError):

@@ -9,15 +9,16 @@ Kennst du das? Zwölf offene Tabs, drei Lebenslauf-Versionen, und bei wem wollte
 ## Was du davon hast
 
 - **Du weisst, wonach du suchst.** 50 Fragen führen dich zu deinem Ikigai und zu Suchbegriffen, die du direkt auf LinkedIn, Indeed oder jobs.ch verwendest.
-- **Du erkennst schneller, was passt.** Claude sucht Stellen, auch auf Karriereseiten von Firmen, und bewertet sie von 1 bis 10 mit Begründung. Deine eigene Bewertung fliesst in die nächste Suche ein.
-- **Du redest mit deiner Suche.** «Suche im Chat starten» schickt deine Suchregeln an Claude. Die Treffer stehen im Chat, und du fragst direkt nach: vergleichen, aussortieren, nachhaken. Du kopierst nichts hin und her.
+- **Du erkennst schneller, was passt.** Claude oder ChatGPT sucht Stellen, auch mit verwandten Begriffen und auf Karriereseiten von Firmen, und bewertet sie von 1 bis 10 mit Begründung. Deine eigene Bewertung fliesst in die nächste Suche ein.
+- **Du bestimmst den Rahmen.** Ganz oben tippst du ein, welchen Score (1 bis 10) du sehen willst und welche deiner Bewertungen (1 bis 5) als Vorbild dienen.
+- **Du redest mit deiner Suche.** «Suche im Chat starten» schickt deine Suchregeln an Claude oder ChatGPT. Die Treffer stehen im Chat, und du fragst direkt nach: vergleichen, aussortieren, nachhaken. Du kopierst nichts hin und her.
 - **Du vergisst niemanden.** Der Life Ticker zeigt, was dich interessiert, wo du im Rennen bist und wann es Zeit ist, dich wieder zu melden: eine Woche nach der Bewerbung.
 - **Du bleibst du.** CareerOS passt deinen Lebenslauf an jede Stelle an: Stationen umordnen, ausbauen, kürzen. Jeder Vorschlag ist mit deinen Unterlagen belegt. Du entscheidest, was hineinkommt.
 
 ## In vier Schritten startklar
 
-1. Installiere [Python](https://www.python.org/downloads/) ab 3.11, [Node.js](https://nodejs.org/) ab 20 und [Claude Code](https://code.claude.com/docs/en/setup).
-2. Führe im Terminal `claude auth login` aus und melde dich mit deinem Claude-Konto an.
+1. Installiere [Python](https://www.python.org/downloads/) ab 3.11, [Node.js](https://nodejs.org/) ab 20 und [Claude Code](https://code.claude.com/docs/en/setup). Für ChatGPT zusätzlich [Codex CLI](https://developers.openai.com/codex/cli/).
+2. Führe im Terminal `claude auth login` aus und melde dich mit deinem Claude-Konto an. Für ChatGPT: `codex login`, dann «Sign in with ChatGPT».
 3. Lade CareerOS über **Code → Download ZIP** herunter und entpacke es.
 4. Starte `launch.command` (Mac) oder `start-windows.bat` (Windows).
 
@@ -25,7 +26,7 @@ Dein Dashboard öffnet sich unter http://127.0.0.1:3000. Fang mit dem Ikigai an,
 
 ## Was es kostet
 
-CareerOS ist gratis. Für die KI-Funktionen nutzt es dein bezahltes Claude-Abo (Pro oder höher), ganz ohne API-Schlüssel. Anfragen zählen zu deinem Abo-Kontingent. Diese Verbindung ist für deine persönliche Nutzung gedacht. Möchtest du CareerOS anderen als Dienst anbieten, brauchst du API-Schlüssel.
+CareerOS ist gratis. Für die KI-Funktionen nutzt es dein bezahltes Claude-Abo (Pro oder höher) oder, für Chat und Stellensuche, dein ChatGPT-Abo, ganz ohne API-Schlüssel. Ikigai-Auswertung und Lebenslauf laufen vorerst nur mit Claude. Anfragen zählen zu deinem Abo-Kontingent. Diese Verbindung ist für deine persönliche Nutzung gedacht. Möchtest du CareerOS anderen als Dienst anbieten, brauchst du API-Schlüssel.
 
 ## Deine Daten gehören dir
 
@@ -35,9 +36,31 @@ Profil, Lebenslauf und Bewerbungen liegen auf deinem Computer. An die KI geht nu
 
 CareerOS ist eine Vorschau, noch kein fertiges Produkt.
 
-- Der Start wird auf macOS und Windows automatisch getestet, die Claude-Anbindung im Alltag noch nicht.
+- Der Start wird auf macOS und Windows automatisch getestet, die Verbindungen zu Claude und ChatGPT noch nicht mit echten Konten.
 - LinkedIn und Indeed liest CareerOS nicht automatisch aus. Du bekommst Suchbegriffe und Direktlinks.
+- Version B hat die Score-Felder und ChatGPT nicht.
 - Der Umschalter **B · Claude** führt zu einer privaten Online-Version, die nur der Besitzer öffnen kann. Den Quelltext findest du in [`version-b`](version-b/index.html).
+
+## Was Ikigai ist, und was nicht
+
+**Der Fragebogen in CareerOS ist kein offizieller oder wissenschaftlich geprüfter psychologischer Test.** Die 50 Fragen sind eine eigene Reflexionshilfe. Sie stellen keine Diagnose und sagen keine Eignung voraus.
+
+*Ikigai* ist ein japanischer Begriff für das, was das Leben lebenswert macht. Als Grundlagenwerk gilt das Buch der Psychiaterin Mieko Kamiya (1966). Eine einheitliche wissenschaftliche Definition gibt es nicht (Sartore et al., 2023).
+
+Das bekannte Bild mit vier Kreisen stammt **nicht** aus Japan. Andrés Zuzunaga (2011) zeichnete es als Modell für den Lebenssinn («Propósito»), Marc Winn (2014) setzte das Wort *Ikigai* in die Mitte. CareerOS nutzt dieses Bild, weil es beim Nachdenken über Berufswege hilft.
+
+Wer Ikigai messen will, findet mit der Ikigai-9 eine geprüfte Kurzskala (Imai et al., 2012), auch auf Deutsch (Hajek et al., 2024). CareerOS verwendet sie nicht.
+
+### Quellen
+
+Die Angaben zu Kamiya und Zuzunaga stützen sich auf Sekundärquellen.
+
+- Hajek, A., Imai, T., Zwar, L., & König, H.-H. (2024). Translation and validation of the German version of the Ikigai-9. *Societies, 14*(3), Article 39. https://doi.org/10.3390/soc14030039
+- Imai, T., Osada, H., & Nishimura, Y. (2012). Ikigai ishiki shakudo (Ikigai-9) no shinraisei to datousei no kentou [The reliability and validity of a new scale for measuring the concept of ikigai (Ikigai-9)]. *Japanese Journal of Public Health, 59*(7), 433–439. https://doi.org/10.11236/jph.59.7_433
+- Kamiya, M. (1966). *Ikigai ni tsuite* [Über das Ikigai]. Misuzu Shobō.
+- Sartore, M., Buisine, S., Ocnarescu, I., & Joly, L.-R. (2023). An integrated cognitive-motivational model of ikigai (purpose in life) in the workplace. *Europe's Journal of Psychology, 19*(4), 387–400. https://doi.org/10.5964/ejop.9943
+- Winn, M. (2014, May 14). *What's your ikigai?* The View Inside Me. https://theviewinside.me/what-is-your-ikigai/
+- Zuzunaga, A. (2011). *Propósito* [Diagramm]. Cosmograma. https://www.cosmograma.com/proposito.php
 
 ## Was würde dir die Suche leichter machen?
 
