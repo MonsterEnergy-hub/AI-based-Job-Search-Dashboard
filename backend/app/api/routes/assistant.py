@@ -23,8 +23,7 @@ from app.models.assistant_conversation import AssistantConversation
 from app.models.company import Company
 from app.models.job import Job
 from app.models.profile import CareerProfile
-from app.services.dashboard_chat import SEARCH_PROMPT, compact_context, master_instructions, parse_found_jobs, private_values, version_b_export
-from app.services.job_evaluation import payload_digest
+from app.services.dashboard_chat import SEARCH_PROMPT, approval_digest, compact_context, master_instructions, parse_found_jobs, private_values, search_context, version_b_export
 from app.services.master_knowledge import _sanitize
 from sqlalchemy import select
 
@@ -76,7 +75,7 @@ def _approved_context(db: Session, digest: str) -> dict:
     context = compact_context(db)
     if context is None:
         raise HTTPException(status_code=409, detail="Bitte gib zuerst dein Karriereprofil unter Einstellungen → Master-Wissen frei.")
-    if payload_digest(context) != digest:
+    if approval_digest(context) != digest:
         raise HTTPException(status_code=409, detail="Dein Profil hat sich geändert. Bitte prüfe die Kurzfassung erneut.")
     return context
 
@@ -86,7 +85,7 @@ def preview_context(db: Session = Depends(get_db)):
     context = compact_context(db)
     if context is None:
         return {"available": False, "context": None, "digest": None}
-    return {"available": True, "context": context, "digest": payload_digest(context)}
+    return {"available": True, "context": context, "digest": approval_digest(context)}
 
 
 @router.get("/version-b-export")
@@ -107,9 +106,9 @@ class JobSearchInput(BaseModel):
 async def search_jobs(data: JobSearchInput, db: Session = Depends(get_db)):
     """Websuche über das Claude-Abo; Treffer bleiben unverifiziert und ohne Kategorie."""
     context = _approved_context(db, data.context_digest)
-    payload = _sanitize({"suchauftrag": data.query, "profil_kurzfassung": context}, private_values(db))
+    payload = _sanitize({"suchauftrag": data.query, "profil_kurzfassung": search_context(context)}, private_values(db))
     try:
-        system, user, full_prompt, _ = prepare_ai_prompt("job_evaluation", SEARCH_PROMPT + master_instructions(db), payload)
+        system, user, full_prompt, _ = prepare_ai_prompt("job_evaluation", SEARCH_PROMPT + master_instructions(db, with_roles=False), payload)
         started = perf_counter()
         response = await claude_code.complete(system, user, data.model, tools=("WebSearch",), timeout=420)
         found, note = parse_found_jobs(response_text("claude_code", response))

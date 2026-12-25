@@ -53,7 +53,7 @@ export default function ConnectionStatus() {
         border: "1px solid var(--border, #e8e8e5)",
         borderRadius: 999,
         background: "var(--surface, #fff)",
-        color: "var(--text-secondary, #62666b)",
+        color: "#4b524e",
         boxShadow: "0 3px 14px rgba(20, 24, 28, 0.07)",
         fontSize: 12,
       }}

@@ -181,3 +181,30 @@ def test_own_master_rule_can_be_added_and_reaches_the_chat():
     assert created.status_code == 201
     rules = client.get("/api/master-knowledge").json()["rules"]
     assert any(rule["title"] == "Pensum" for rule in rules)
+
+
+def test_rating_a_job_keeps_the_approval_but_profile_changes_do_not(monkeypatch):
+    profile()
+    digest = client.get("/api/assistant/context").json()["digest"]
+    hit = {"title": "Projektleiterin", "company": "Beispiel AG", "url": "https://beispiel.ch/jobs/1", "score": 8}
+    calls = []
+    fake_cli(monkeypatch, SUBSCRIPTION, answer=json.dumps({"jobs": [hit]}), calls=calls)
+    body = {"query": "Projektleitung", "context_digest": digest}
+    job_id = client.post("/api/assistant/job-search", json=body).json()["job_ids"][0]
+    client.patch(f"/api/jobs/{job_id}/ratings", json={"ai_fit_score": 8, "user_rating": 5})
+    assert client.post("/api/assistant/job-search", json=body).status_code == 200
+    sent = calls[-1][1]["input"]
+    assert "persoenlich_1_5" in sent and "Beispiel AG" in sent
+    client.put("/api/profile", json={"professional_summary": "Etwas ganz anderes"})
+    client.post("/api/master-knowledge/profile/review", json={"confirmed_by_user": True})
+    assert client.post("/api/assistant/job-search", json=body).status_code == 409
+
+
+@pytest.mark.parametrize("region,expected", [("Zürich und Umgebung", "Zürich"), ("Basel, Bern", "Basel"), ("St. Gallen", "St. Gallen"), ("", "")])
+def test_region_from_questionnaire_is_used_for_search(region, expected):
+    db = TestingSession()
+    db.add(CareerProfile(ai_reviewed_for_context=True, ikigai={"interview": {"demographics": {"region": region}}}))
+    db.commit()
+    db.close()
+    assert client.get("/api/ikigai/search-terms").json()["location"] == expected
+    assert client.get("/api/assistant/context").json()["context"]["praeferenzen"].get("location", "") == expected

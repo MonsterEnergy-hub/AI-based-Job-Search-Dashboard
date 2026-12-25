@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowUp, Plus, Search, MessageCircle } from "lucide-react";
 import { apiRequest } from "../../lib/api";
 import JobCard from "./job-card";
+import RichText from "./rich-text";
 import { errorText, json, type Application, type Job } from "./types";
 
 type Line = { role: "user" | "assistant"; content: string };
@@ -30,7 +31,7 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
   const [context, setContext] = useState<Context | null>(null);
   const [approved, setApproved] = useState<string | null>(null);
   const [found, setFound] = useState<string[]>([]);
-  const end = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
 
   const subscription = providers?.find((item) => item.id === "claude_code");
   const useProfile = Boolean(approved && context?.digest === approved);
@@ -55,7 +56,8 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
       .catch((reason: unknown) => { if (current) setError(errorText(reason, "Modelle konnten nicht geladen werden.")); });
     return () => { current = false; };
   }, [provider, providers]);
-  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [lines, busy]);
+  // Nur im Chatfenster scrollen, nie die ganze Seite: Chat ans Ende, Stellenliste zum besten Treffer.
+  useEffect(() => { const box = scroller.current; if (box) box.scrollTop = mode === "chat" ? box.scrollHeight : 0; }, [lines, busy, mode, found]);
 
   async function openConversation(id: string) {
     setError(""); setMode("chat");
@@ -115,23 +117,22 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
     </div>
     {providers && !subscription?.connected && <p className="dash-notice">{subscription?.message ?? "Die lokale API ist nicht erreichbar."} <Link href="/einstellungen">Verbindung ansehen</Link></p>}
 
-    <div className="chat-scroll" aria-live="polite">
+    <div className="chat-scroll" aria-live="polite" ref={scroller}>
       {mode === "chat" ? <>
         {lines.length === 0 && !busy && <p className="chat-empty">Frag zum Beispiel: «Welche Rolle passt zu meinen Stärken?»</p>}
-        {lines.map((line, index) => <div key={index} className={"bubble " + line.role}>{line.content}</div>)}
+        {lines.map((line, index) => <div key={index} className={"bubble " + line.role}>{line.role === "assistant" ? <RichText text={line.content}/> : line.content}</div>)}
       </> : <>
         {shown.length === 0 && !busy && <p className="chat-empty">Beschreibe unten, was du suchst. Die Treffer erscheinen hier mit Score, Link und Life-Ticker-Auswahl.</p>}
         {!found.length && shown.length > 0 && <p className="dash-muted">Gefundene Stellen, die du noch nicht abgelegt hast</p>}
         {shown.map((job) => <JobCard key={job.id} job={job} application={known.get(job.id)} onCategory={onCategory} onRate={onRate}/>)}
       </>}
       {busy && <p className="dash-muted">{mode === "chat" ? "Claude antwortet …" : "Claude durchsucht das Web. Das kann einige Minuten dauern …"}</p>}
-      <div ref={end}/>
     </div>
 
     {note && <p className="dash-notice" role="status">{note}</p>}
     {error && <p className="dash-error" role="alert">{error}</p>}
     <details className="context-check"><summary>{useProfile ? "Profil wird mitgesendet" : mode === "search" ? "Für die Suche zuerst Profil freigeben" : "Profil wird nicht mitgesendet"}</summary>
-      {context?.available ? <><p className="dash-muted">Genau diese bereinigte Kurzfassung geht mit deiner Anfrage mit. Prüfe, ob noch etwas Persönliches darin steht.</p><pre>{JSON.stringify(context.context, null, 2)}</pre>
+      {context?.available ? <><p className="dash-muted">Höchstens diese bereinigte Kurzfassung geht mit deiner Anfrage mit, bei der Stellensuche nur ein Teil davon. Neue Stellenbewertungen (Titel, Firma, Note) kommen automatisch dazu. Prüfe, ob noch etwas Persönliches darin steht.</p><pre>{JSON.stringify(context.context, null, 2)}</pre>
         <label><input type="checkbox" checked={useProfile} onChange={(event) => setApproved(event.target.checked ? context.digest : null)}/> Geprüft, mitsenden</label></>
         : <p className="dash-muted">Gib zuerst dein Karriereprofil unter <Link href="/einstellungen/wissen">Master-Wissen</Link> frei.</p>}
     </details>
