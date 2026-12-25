@@ -17,6 +17,7 @@ export default function Dashboard() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
   const [adding, setAdding] = useState(false);
+  const [searchRequest, setSearchRequest] = useState(0);
   const [reviewKey, setReviewKey] = useState(0);
   const [error, setError] = useState("");
 
@@ -74,8 +75,8 @@ export default function Dashboard() {
       <IkigaiPanel profile={profile} terms={search.terms} location={search.location}/>
       <LifeTicker applications={applications} onMove={(item, status) => void move(item, status)}/>
       <div className="dash-columns">
-        <ChatPanel jobs={jobs} applications={applications} reloadJobs={loadJobs} reviewKey={String(reviewKey)} onCategory={(job, status) => void categorize(job, status)} onRate={(job, value) => void rate(job, value)}/>
-        <PromptPanel adding={adding} onAddingDone={() => setAdding(false)}/>
+        <ChatPanel searchRequest={searchRequest} jobs={jobs} applications={applications} reloadJobs={loadJobs} reviewKey={String(reviewKey)} onCategory={(job, status) => void categorize(job, status)} onRate={(job, value) => void rate(job, value)}/>
+        <PromptPanel onStartSearch={() => setSearchRequest((value) => value + 1)} adding={adding} onAddingDone={() => setAdding(false)}/>
       </div>
     </>}
   </main>;

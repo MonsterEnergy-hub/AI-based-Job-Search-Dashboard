@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timedelta, timezone
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
@@ -20,6 +21,13 @@ def title_key(title: str) -> str:
 
 def _place(value: str | None) -> str:
     return re.sub(r"[\W_]+", " ", (value or "").split(",")[0].casefold()).strip()
+
+
+def without_tracking(url: str) -> str:
+    """Von KI-Chats angehängte Zählparameter (utm_…) entfernen, damit dasselbe Inserat erkannt wird."""
+    parts = urlsplit(url)
+    query = urlencode([(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not k.lower().startswith("utm_")])
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, query, parts.fragment))
 
 
 def slug(title: str) -> str:

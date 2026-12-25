@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUp, Plus, Search, MessageCircle } from "lucide-react";
 import { apiRequest } from "../../lib/api";
@@ -7,13 +7,15 @@ import JobCard from "./job-card";
 import RichText from "./rich-text";
 import { errorText, json, type Application, type Job } from "./types";
 
-type Line = { role: "user" | "assistant"; content: string };
+type Line = { role: "user" | "assistant"; content: string; ids?: string[] };
+const DEFAULT_QUERY = "Passende Stellen gemäss meinem Profil und Master-Prompt";
+const APPROVAL = "careeros-profile-approval";
 type Provider = { id: string; name: string; connected: boolean; message?: string };
 type Context = { available: boolean; context: unknown; digest: string | null };
 type Conversation = { id: string; title: string };
 
-export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, onRate, reviewKey }: {
-  jobs: Job[]; applications: Application[]; reloadJobs: () => Promise<void>; reviewKey: string;
+export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, onRate, reviewKey, searchRequest }: {
+  jobs: Job[]; applications: Application[]; reloadJobs: () => Promise<void>; reviewKey: string; searchRequest: number;
   onCategory: (job: Job, status: string) => void; onRate: (job: Job, rating: number | null) => void;
 }) {
   const [mode, setMode] = useState<"chat" | "search">("chat");
@@ -27,10 +29,10 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [note, setNote] = useState("");
   const [context, setContext] = useState<Context | null>(null);
   const [approved, setApproved] = useState<string | null>(null);
   const [found, setFound] = useState<string[]>([]);
+  const approval = useRef<HTMLDetailsElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
   const subscription = providers?.find((item) => item.id === "claude_code");
@@ -44,6 +46,12 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
     }).catch(() => setProviders([]));
     apiRequest<Conversation[]>("/assistant/conversations").then(setConversations).catch(() => setConversations([]));
   }, []);
+  // Die Freigabe gilt, bis sich die Kurzfassung ändert; dann passt die Prüfsumme nicht mehr.
+  useEffect(() => { try { setApproved(localStorage.getItem(APPROVAL)); } catch { /* dann jedes Mal neu bestätigen */ } }, []);
+  function approve(digest: string | null) {
+    setApproved(digest);
+    try { if (digest) localStorage.setItem(APPROVAL, digest); else localStorage.removeItem(APPROVAL); } catch { /* nur Komfort */ }
+  }
   useEffect(() => {
     apiRequest<Context>("/assistant/context").then(setContext).catch(() => setContext(null));
   }, [reviewKey]);
@@ -82,19 +90,39 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
   }
 
   async function searchJobs(text: string) {
-    const result = await apiRequest<{ job_ids: string[]; new: number; known: number; note: string }>("/assistant/job-search",
-      json("POST", { query: text, model, context_digest: approved }), { timeoutMs: 440_000 });
-    await reloadJobs(); setFound(result.job_ids);
-    setNote([result.new === 0 ? "Keine neuen Stellen gefunden." : result.new === 1 ? "1 neue Stelle." : result.new + " neue Stellen.", result.known ? result.known + " bereits gezeigte ausgeblendet." : "", result.note].filter(Boolean).join(" "));
+    let id = conversationId;
+    if (!id) { id = (await apiRequest<{ id: string }>("/assistant/conversations", { method: "POST" })).id; setConversationId(id); }
+    const question: Line = { role: "user", content: "Stellensuche: " + text };
+    setMode("chat"); setInput(""); setLines((current) => [...current, question]);
+    try {
+      const result = await apiRequest<{ job_ids: string[]; summary: string }>("/assistant/job-search",
+        json("POST", { query: text, model, context_digest: approved, conversation_id: id }), { timeoutMs: 440_000 });
+      await reloadJobs(); setFound(result.job_ids);
+      setLines((current) => [...current, { role: "assistant", content: result.summary, ids: result.job_ids }]);
+      setConversations(await apiRequest<Conversation[]>("/assistant/conversations"));
+    } catch (reason) { setLines((current) => current.slice(0, -1)); setInput(text); setMode("search"); throw reason; }
+  }
+
+  // «Suche im Chat starten» bei den Suchregeln.
+  useEffect(() => {
+    if (!searchRequest || busy) return;
+    document.getElementById("chat-title")?.scrollIntoView({ behavior: "smooth" });
+    if (!model || !subscription?.connected || provider !== "claude_code") { setError("Die Suche braucht dein verbundenes Claude-Abo."); return; }
+    if (!useProfile) { setMode("search"); setError("Gib zuerst dein Profil frei, dann starte die Suche nochmals."); if (approval.current) approval.current.open = true; return; }
+    void run(() => searchJobs(DEFAULT_QUERY));
+  }, [searchRequest]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true); setError("");
+    try { await action(); }
+    catch (reason) { setError(errorText(reason, "Die Anfrage ist fehlgeschlagen.")); }
+    finally { setBusy(false); }
   }
 
   async function submit() {
     const text = input.trim();
     if (!text || !model || busy) return;
-    setBusy(true); setError(""); setNote("");
-    try { if (mode === "chat") await sendChat(text); else await searchJobs(text); }
-    catch (reason) { setError(errorText(reason, "Die Anfrage ist fehlgeschlagen.")); }
-    finally { setBusy(false); }
+    await run(() => mode === "chat" ? sendChat(text) : searchJobs(text));
   }
 
   const known = new Map(applications.map((item) => [item.job_id, item]));
@@ -120,7 +148,10 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
     <div className="chat-scroll" aria-live="polite" ref={scroller}>
       {mode === "chat" ? <>
         {lines.length === 0 && !busy && <p className="chat-empty">Frag zum Beispiel: «Welche Rolle passt zu meinen Stärken?»</p>}
-        {lines.map((line, index) => <div key={index} className={"bubble " + line.role}>{line.role === "assistant" ? <RichText text={line.content}/> : line.content}</div>)}
+        {lines.map((line, index) => <Fragment key={index}>
+          <div className={"bubble " + line.role}>{line.role === "assistant" ? <RichText text={line.content}/> : line.content}</div>
+          {line.ids?.map((id) => jobs.find((job) => job.id === id)).filter((job): job is Job => Boolean(job)).map((job) => <JobCard key={job.id} job={job} application={known.get(job.id)} onCategory={onCategory} onRate={onRate}/>)}
+        </Fragment>)}
       </> : <>
         {shown.length === 0 && !busy && <p className="chat-empty">Beschreibe unten, was du suchst. Die Treffer erscheinen hier mit Score, Link und Life-Ticker-Auswahl.</p>}
         {!found.length && shown.length > 0 && <p className="dash-muted">Gefundene Stellen, die du noch nicht abgelegt hast</p>}
@@ -129,11 +160,10 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
       {busy && <p className="dash-muted">{mode === "chat" ? "Claude antwortet …" : "Claude durchsucht das Web. Das kann einige Minuten dauern …"}</p>}
     </div>
 
-    {note && <p className="dash-notice" role="status">{note}</p>}
     {error && <p className="dash-error" role="alert">{error}</p>}
-    <details className="context-check"><summary>{useProfile ? "Profil wird mitgesendet" : mode === "search" ? "Für die Suche zuerst Profil freigeben" : "Profil wird nicht mitgesendet"}</summary>
+    <details className="context-check" ref={approval}><summary>{useProfile ? "Profil wird mitgesendet" : mode === "search" ? "Für die Suche zuerst Profil freigeben" : "Profil wird nicht mitgesendet"}</summary>
       {context?.available ? <><p className="dash-muted">Höchstens diese bereinigte Kurzfassung geht mit deiner Anfrage mit, bei der Stellensuche nur ein Teil davon. Neue Stellenbewertungen (Titel, Firma, Note) kommen automatisch dazu. Prüfe, ob noch etwas Persönliches darin steht.</p><pre>{JSON.stringify(context.context, null, 2)}</pre>
-        <label><input type="checkbox" checked={useProfile} onChange={(event) => setApproved(event.target.checked ? context.digest : null)}/> Geprüft, mitsenden</label></>
+        <label><input type="checkbox" checked={useProfile} onChange={(event) => approve(event.target.checked ? context.digest : null)}/> Geprüft, mitsenden</label></>
         : <p className="dash-muted">Gib zuerst dein Karriereprofil unter <Link href="/einstellungen/wissen">Master-Wissen</Link> frei.</p>}
     </details>
     <form className="chat-form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>

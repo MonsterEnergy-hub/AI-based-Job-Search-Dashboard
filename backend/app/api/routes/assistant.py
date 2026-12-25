@@ -26,7 +26,7 @@ from app.models.profile import CareerProfile
 from app.services.dashboard_chat import SEARCH_PROMPT, approval_digest, compact_context, master_instructions, parse_found_jobs, private_values, search_context, version_b_export
 from app.services.master_knowledge import _sanitize
 from app.services.master_prompts import active_prompt
-from app.services.seen_jobs import find_same_ad, seen_for_prompt, slug
+from app.services.seen_jobs import find_same_ad, seen_for_prompt, slug, without_tracking
 from sqlalchemy import select
 
 
@@ -98,32 +98,13 @@ def export_for_version_b(db: Session = Depends(get_db)):
     return data
 
 
-class JobSearchInput(BaseModel):
-    query: str = Field(min_length=3, max_length=600)
-    model: str = Field(default="sonnet", max_length=120)
-    context_digest: str = Field(min_length=64, max_length=64)
-
-
-@router.post("/job-search")
-async def search_jobs(data: JobSearchInput, db: Session = Depends(get_db)):
-    """Websuche über das Claude-Abo; Treffer bleiben unverifiziert und ohne Kategorie."""
-    context = _approved_context(db, data.context_digest)
-    payload = _sanitize({"suchauftrag": data.query, "profil_kurzfassung": search_context(context),
-                         "master_prompt": active_prompt(db, "search"), "bereits_gezeigt": seen_for_prompt(db)}, private_values(db))
-    try:
-        system, user, full_prompt, _ = prepare_ai_prompt("job_evaluation", SEARCH_PROMPT + master_instructions(db, with_roles=False), payload)
-        started = perf_counter()
-        response = await claude_code.complete(system, user, data.model, tools=("WebSearch",), timeout=420)
-        found, note = parse_found_jobs(response_text("claude_code", response))
-    except (RuntimeError, ValueError) as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from None
+def _store_found(db: Session, found: list[dict], *, source: str, provider: str, model: str) -> tuple[list[str], int]:
+    """Treffer speichern; bereits gezeigte Inserate werden nicht erneut angelegt."""
     now = datetime.now(timezone.utc)
-    record_usage(db, "job_search", "claude_code", data.model,
-                 normalize_usage("claude_code", response, full_prompt, int((perf_counter() - started) * 1000)))
     ids: list[str] = []
     known: set[str] = set()
     for item in found:
-        url = normalize_url(item["url"])
+        url = normalize_url(without_tracking(item["url"]))
         name = normalize_company_name(item["company"])
         company = db.scalar(select(Company).where(Company.normalized_name == name))
         job = find_same_ad(db, url=url, title=item["title"], company_id=company.id if company else None, location=item["location"])
@@ -139,9 +120,9 @@ async def search_jobs(data: JobSearchInput, db: Session = Depends(get_db)):
             job = Job(
                 company_id=company.id, title=item["title"], location=item["location"], description=item["job_summary"],
                 employment_percent=item["employment_percent"], work_model=item["work_model"], original_url=url,
-                source_name=f"Claude-Websuche · {item['host']}"[:200], verification_status="Unverifiziert",
-                ai_fit_score=item["score"], ai_fit_rationale=item["reason"], ai_fit_provider="claude_code",
-                ai_fit_model=data.model, ai_fit_evaluated_at=now,
+                source_name=f"{source} · {item['host']}"[:200], verification_status="Unverifiziert",
+                ai_fit_score=item["score"], ai_fit_rationale=item["reason"], ai_fit_provider=provider,
+                ai_fit_model=model, ai_fit_evaluated_at=now,
             )
             db.add(job)
             db.flush()
@@ -149,7 +130,62 @@ async def search_jobs(data: JobSearchInput, db: Session = Depends(get_db)):
         elif job.id not in ids:
             known.add(job.id)
     db.commit()
-    return {"job_ids": ids, "new": len(ids), "known": len(known), "note": note}
+    return ids, len(known)
+
+
+def _search_summary(db: Session, ids: list[str], known: int, note: str) -> str:
+    """Kurze Trefferliste für den Chat, damit Rückfragen sich darauf beziehen können."""
+    lines = ["Neu gefunden:" if ids else "Keine neuen Stellen gefunden."]
+    for job in (db.get(Job, job_id) for job_id in ids):
+        lines.append(f"- **{job.title}**, {job.company.name}, {job.location or 'Ort unbekannt'} · Score {job.ai_fit_score}/10 · {job.original_url}")
+    if known:
+        lines.append(f"{known} bereits gezeigte ausgeblendet.")
+    return "\n".join(lines + ([note] if note else []))
+
+
+def _remember(conversation: AssistantConversation, question: str, answer: str, provider: str, model: str) -> None:
+    stored = list(conversation.messages) if isinstance(conversation.messages, list) else []
+    stored += [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]
+    conversation.summary = _compact_history_summary(conversation.summary or "", stored[:-10])
+    conversation.messages = stored[-200:]
+    conversation.provider, conversation.model = provider, model
+    conversation.updated_at = datetime.now(timezone.utc)
+    if conversation.title == "Neuer Chat":
+        conversation.title = question[:72].strip()
+
+
+class JobSearchInput(BaseModel):
+    query: str = Field(min_length=3, max_length=600)
+    model: str = Field(default="sonnet", max_length=120)
+    context_digest: str = Field(min_length=64, max_length=64)
+    conversation_id: str | None = Field(default=None, max_length=36)
+
+
+@router.post("/job-search")
+async def search_jobs(data: JobSearchInput, db: Session = Depends(get_db)):
+    """Websuche über das Claude-Abo; Treffer bleiben unverifiziert und ohne Kategorie."""
+    context = _approved_context(db, data.context_digest)
+    conversation = db.get(AssistantConversation, data.conversation_id) if data.conversation_id else None
+    if data.conversation_id and conversation is None:
+        raise HTTPException(status_code=404, detail="Chatverlauf nicht gefunden.")
+    payload = _sanitize({"suchauftrag": data.query, "profil_kurzfassung": search_context(context),
+                         "master_prompt": active_prompt(db, "search"), "bereits_gezeigt": seen_for_prompt(db)}, private_values(db))
+    try:
+        system, user, full_prompt, _ = prepare_ai_prompt("job_evaluation", SEARCH_PROMPT + master_instructions(db, with_roles=False), payload)
+        started = perf_counter()
+        response = await claude_code.complete(system, user, data.model, tools=("WebSearch",), timeout=420)
+        found, note = parse_found_jobs(response_text("claude_code", response))
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from None
+    now = datetime.now(timezone.utc)
+    record_usage(db, "job_search", "claude_code", data.model,
+                 normalize_usage("claude_code", response, full_prompt, int((perf_counter() - started) * 1000)))
+    ids, known = _store_found(db, found, source="Claude-Websuche", provider="claude_code", model=data.model)
+    summary = _search_summary(db, ids, known, note)
+    if conversation is not None:
+        _remember(conversation, f"Stellensuche: {data.query}", summary, "claude_code", data.model)
+        db.commit()
+    return {"job_ids": ids, "new": len(ids), "known": known, "note": note, "summary": summary}
 
 
 @router.post("/chat")

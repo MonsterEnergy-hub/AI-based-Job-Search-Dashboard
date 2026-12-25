@@ -10,6 +10,7 @@ Kennst du das? Zwölf offene Tabs, drei Lebenslauf-Versionen, und bei wem wollte
 
 - **Du weisst, wonach du suchst.** 50 Fragen führen dich zu deinem Ikigai und zu Suchbegriffen, die du direkt auf LinkedIn, Indeed oder jobs.ch verwendest.
 - **Du erkennst schneller, was passt.** Claude sucht Stellen, auch auf Karriereseiten von Firmen, und bewertet sie von 1 bis 10 mit Begründung. Deine eigene Bewertung fliesst in die nächste Suche ein.
+- **Du redest mit deiner Suche.** «Suche im Chat starten» schickt deine Suchregeln an Claude. Die Treffer stehen im Chat, und du fragst direkt nach: vergleichen, aussortieren, nachhaken. Du kopierst nichts hin und her.
 - **Du vergisst niemanden.** Der Life Ticker zeigt, was dich interessiert, wo du im Rennen bist und wann es Zeit ist, dich wieder zu melden: eine Woche nach der Bewerbung.
 - **Du bleibst du.** CareerOS passt deinen Lebenslauf an jede Stelle an: Stationen umordnen, ausbauen, kürzen. Jeder Vorschlag ist mit deinen Unterlagen belegt. Du entscheidest, was hineinkommt.
 
@@ -28,7 +29,7 @@ CareerOS ist gratis. Für die KI-Funktionen nutzt es dein bezahltes Claude-Abo (
 
 ## Deine Daten gehören dir
 
-Profil, Lebenslauf und Bewerbungen liegen auf deinem Computer. An die KI geht nur etwas, wenn du eine KI-Funktion startest. Erkannte persönliche Angaben werden vorher ersetzt, und dein Profil geht erst mit, wenn du es geprüft und freigegeben hast. Die Erkennung findet nicht alles, deshalb lohnt sich dein Blick auf die Vorschau.
+Profil, Lebenslauf und Bewerbungen liegen auf deinem Computer. An die KI geht nur etwas, wenn du eine KI-Funktion startest. Erkannte persönliche Angaben werden vorher ersetzt, und dein Profil geht erst mit, wenn du es geprüft und freigegeben hast. Die Freigabe gilt, bis sich die Kurzfassung ändert. Die Erkennung findet nicht alles, deshalb lohnt sich dein Blick auf die Vorschau.
 
 ## Ehrlich gesagt
 

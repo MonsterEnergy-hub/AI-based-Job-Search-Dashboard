@@ -12,12 +12,15 @@ MAX_PROMPT_CHARS = 6_000
 DEFAULT_PROMPTS = {
     "search": """Finde aktuell offene Stellen, die wirklich zu mir passen.
 
-1. Suche breit: Jobplattformen (z. B. LinkedIn, Indeed, jobs.ch, JobScout24) und öffentliche Suchtreffer.
-2. Suche direkt: Bestimme passende Arbeitgeber der Region und Branche, etwa aus öffentlichen Arbeitgeber- und Branchenrankings, und prüfe deren eigene Karriereseiten.
-3. Denke in Aufgaben, nicht nur in Titeln: Nutze auch verwandte Jobtitel und angrenzende Branchen.
-4. Bevorzuge das Originalinserat beim Arbeitgeber.
-5. Gewichte Ikigai, Kompetenzen, Region und Pensum. Meine Bewertungen von 1 bis 5 zeigen, was mir gefällt; eine tiefe Note schliesst weder die Firma noch den Jobtitel aus.
-6. Bewerte streng: 9 bis 10 nur bei klarer Übereinstimmung, 1 bis 3, wenn Wesentliches fehlt.""",
+1. Zeig mir kein Inserat nochmals, das ich schon bekommen habe, auch nicht von einem anderen Portal. Andere Stellen derselben Firma und gleiche Titel anderswo sind neu.
+2. Rankings zuerst: Suche zu meiner Branche oder meinem Interesse offizielle, öffentliche Rankings oder Verzeichnisse (Behörden, Verbände, anerkannte Arbeitgeberrankings). Prüfe die eigenen Karriereseiten der passenden Firmen daraus. Nenne im Hinweis das Ranking mit Jahr. Findest du keines, sag es und erfinde keines.
+3. Bewerbersysteme systematisch: Suche gezielt auf Workday (myworkdayjobs.com), SuccessFactors, SmartRecruiters, Greenhouse, Lever, Ashby, Personio, Recruitee, Teamtailor und Workable.
+4. Suche auch auf Jobplattformen (LinkedIn, Indeed, jobs.ch, JobScout24).
+5. Teile die Suchen auf: etwa 1 für Rankings, 3 für Karriereseiten und Bewerbersysteme, 2 für Jobplattformen.
+6. Denke in Aufgaben, nicht nur in Titeln: Nutze auch verwandte Jobtitel und angrenzende Branchen.
+7. Bevorzuge das Originalinserat beim Arbeitgeber.
+8. Gewichte Ikigai, Kompetenzen, Region und Pensum. Meine Bewertungen von 1 bis 5 zeigen, was mir gefällt; eine tiefe Note schliesst weder die Firma noch den Jobtitel aus.
+9. Bewerte streng: 9 bis 10 nur bei klarer Übereinstimmung, 1 bis 3, wenn Wesentliches fehlt.""",
     "cv": """Passe meinen Lebenslauf an genau diese Stelle an.
 
 1. Lies das Inserat als Teamlead des Fachgebiets: Welche 5 Anforderungen entscheiden?
