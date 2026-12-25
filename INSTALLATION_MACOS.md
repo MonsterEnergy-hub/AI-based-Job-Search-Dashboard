@@ -71,9 +71,7 @@ Im Frontend-Terminal bleiben `npm ci`, `npm run build` und `npm run start` gleic
 
 ## KI-Anbieter verbinden
 
-In CareerOS unter «Einstellungen» → «KI-Verbindungen» einen API-Schlüssel von OpenAI, Anthropic oder Google Gemini hinterlegen und den Verbindungstest ausführen. Die Schlüssel werden im lokalen Betriebssystem-Schlüsselbund gespeichert und nicht an das Frontend, die SQLite-Datenbank oder GitHub zurückgegeben.
-
-Ein ChatGPT-, Claude- oder Google-Web-Abo ist nicht automatisch API-Guthaben. Die Anbieter können separate API-Abrechnung verlangen. KI-Anfragen werden nur nach der jeweiligen Vorschau und deiner ausdrücklichen Bestätigung gesendet.
+Ohne API-Schlüssel: Verbinde Claude oder ChatGPT mit deinem Abo, die Befehle stehen im [README](README.md#installieren-befehle-zum-kopieren). API-Schlüssel von OpenAI, Anthropic oder Google Gemini sind freiwillig und werden vom Anbieter separat abgerechnet. Sie liegen im Schlüsselbund deines Betriebssystems.
 
 ## Lokale Daten und Backups
 

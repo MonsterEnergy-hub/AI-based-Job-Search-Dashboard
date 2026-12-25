@@ -17,14 +17,93 @@ Kennst du das? Zwölf offene Tabs, drei Lebenslauf-Versionen, und bei wem wollte
 - **Du vergisst niemanden.** Der Life Ticker zeigt, was dich interessiert, wo du im Rennen bist und wann es Zeit ist, dich wieder zu melden: eine Woche nach der Bewerbung.
 - **Du bleibst du.** CareerOS passt deinen Lebenslauf an jede Stelle an: Stationen umordnen, ausbauen, kürzen. Jeder Vorschlag ist mit deinen Unterlagen belegt. Du entscheidest, was hineinkommt.
 
-## In vier Schritten startklar
+## Installieren: Befehle zum Kopieren
 
-1. Installiere [Python](https://www.python.org/downloads/) ab 3.11, [Node.js](https://nodejs.org/) ab 20 und [Claude Code](https://code.claude.com/docs/en/setup). Für ChatGPT zusätzlich [Codex CLI](https://developers.openai.com/codex/cli/).
-2. Mit Claude verbinden: im Terminal `claude auth login`. Mit ChatGPT verbinden: `codex login`, dann «Sign in with ChatGPT».
-3. Lade CareerOS über **Code → Download ZIP** herunter und entpacke es.
-4. Starte `launch.command` (Mac) oder `start-windows.bat` (Windows).
+Öffne das Terminal und füge die Blöcke nacheinander ein. Claude braucht ein Pro-Abo oder höher. ChatGPT ist freiwillig.
 
-Dein Dashboard öffnet sich unter http://127.0.0.1:3000. Fang mit dem Ikigai an, der Rest baut darauf auf. Technisches steht im [Anhang](#anhang-technische-details). Klemmt etwas? Hier ist die [ausführliche Anleitung](INSTALLATION_MACOS.md).
+### Mac (App «Terminal»)
+
+**1. Einmalig vorbereiten:** Installiere [Python](https://www.python.org/downloads/) ab 3.11 und [Node.js](https://nodejs.org/) (LTS) mit ihren Installationsprogrammen. Dann:
+
+```bash
+curl -fsSL https://claude.ai/install.sh | bash
+```
+
+Schliesse das Terminal, öffne es neu und melde dich an:
+
+```bash
+claude auth login
+```
+
+**2. CareerOS herunterladen und starten:**
+
+```bash
+cd ~/Downloads
+curl -L -o careeros.zip https://github.com/MonsterEnergy-hub/AI-based-Job-Search-Dashboard/archive/refs/heads/main.zip
+unzip careeros.zip
+cd AI-based-Job-Search-Dashboard-main
+bash launch.command
+```
+
+**Jedes weitere Mal:**
+
+```bash
+cd ~/Downloads/AI-based-Job-Search-Dashboard-main && bash launch.command
+```
+
+**Nur für ChatGPT** (danach Terminal neu öffnen, «Sign in with ChatGPT» wählen):
+
+```bash
+curl -fsSL https://chatgpt.com/codex/install.sh | sh
+```
+
+```bash
+codex login
+```
+
+### Windows (App «PowerShell»)
+
+**1. Einmalig vorbereiten:**
+
+```powershell
+winget install Python.Python.3.12
+winget install OpenJS.NodeJS.LTS
+irm https://claude.ai/install.ps1 | iex
+```
+
+Schliesse PowerShell, öffne es neu und melde dich an:
+
+```powershell
+claude auth login
+```
+
+**2. CareerOS herunterladen und starten:**
+
+```powershell
+cd $HOME\Downloads
+Invoke-WebRequest -Uri https://github.com/MonsterEnergy-hub/AI-based-Job-Search-Dashboard/archive/refs/heads/main.zip -OutFile careeros.zip
+Expand-Archive careeros.zip -DestinationPath .
+cd AI-based-Job-Search-Dashboard-main
+.\start-windows.bat
+```
+
+**Jedes weitere Mal:**
+
+```powershell
+cd $HOME\Downloads\AI-based-Job-Search-Dashboard-main
+.\start-windows.bat
+```
+
+**Nur für ChatGPT** («Sign in with ChatGPT» wählen):
+
+```powershell
+npm.cmd install -g @openai/codex
+codex.cmd login
+```
+
+### Danach
+
+Dein Dashboard öffnet sich unter http://127.0.0.1:3000. Lass das Terminal offen, mit `Ctrl+C` beendest du CareerOS. Fang mit dem Ikigai an, der Rest baut darauf auf. Klemmt etwas? Hier ist die [ausführliche Anleitung](INSTALLATION_MACOS.md), Technisches steht im [Anhang](#anhang-technische-details).
 
 ## Was es kostet
 
