@@ -1,0 +1,27 @@
+name: Codex-Abschottung
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/app/services/codex.py", "scripts/check_codex_sandbox.py", ".github/workflows/codex-sandbox.yml"]
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sandbox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      # Absichtlich die neueste Version: Der Test soll Änderungen durch Updates bemerken.
+      - run: npm install -g @openai/codex@latest
+      - run: python scripts/check_codex_sandbox.py

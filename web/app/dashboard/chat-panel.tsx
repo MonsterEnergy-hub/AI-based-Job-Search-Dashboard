@@ -5,9 +5,9 @@ import { ArrowUp, Plus, Search, MessageCircle } from "lucide-react";
 import { apiRequest } from "../../lib/api";
 import JobCard from "./job-card";
 import RichText from "./rich-text";
-import { errorText, json, type Application, type Job } from "./types";
+import { errorText, json, type Application, type Job, type ChatStatus, type Range } from "./types";
 
-type Line = { role: "user" | "assistant"; content: string; ids?: string[] };
+type Line = { role: "user" | "assistant"; content: string; ids?: string[]; hidden?: string[] };
 const DEFAULT_QUERY = "Passende Stellen gemäss meinem Profil und Master-Prompt";
 const APPROVAL = "careeros-profile-approval";
 /** Verbindungen über ein Abo: nur sie dürfen die Stellensuche ausführen. */
@@ -16,8 +16,8 @@ type Provider = { id: string; name: string; connected: boolean; message?: string
 type Context = { available: boolean; context: unknown; digest: string | null };
 type Conversation = { id: string; title: string };
 
-export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, onRate, reviewKey, searchRequest }: {
-  jobs: Job[]; applications: Application[]; reloadJobs: () => Promise<void>; reviewKey: string; searchRequest: number;
+export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, onRate, reviewKey, searchRequest, range, onStatus }: {
+  jobs: Job[]; applications: Application[]; reloadJobs: () => Promise<void>; reviewKey: string; searchRequest: number; range: Range; onStatus: (status: ChatStatus) => void;
   onCategory: (job: Job, status: string) => void; onRate: (job: Job, rating: number | null) => void;
 }) {
   const [mode, setMode] = useState<"chat" | "search">("chat");
@@ -43,6 +43,8 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
   const subscriptions = providers?.filter((item) => SUBSCRIPTIONS.includes(item.id)) ?? [];
   const useProfile = Boolean(approved && context?.digest === approved);
 
+  const connected = Boolean(providers?.some((item) => SUBSCRIPTIONS.includes(item.id) && item.connected));
+  useEffect(() => { if (providers) onStatus({ connected, approved: useProfile }); }, [providers, connected, useProfile]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     apiRequest<Provider[]>("/providers", {}, { timeoutMs: 25_000 }).then((rows) => {
       setProviders(rows);
@@ -100,10 +102,10 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
     const question: Line = { role: "user", content: "Stellensuche: " + text };
     setMode("chat"); setInput(""); setLines((current) => [...current, question]);
     try {
-      const result = await apiRequest<{ job_ids: string[]; summary: string }>("/assistant/job-search",
+      const result = await apiRequest<{ job_ids: string[]; hidden_ids: string[]; summary: string }>("/assistant/job-search",
         json("POST", { query: text, provider, model, context_digest: approved, conversation_id: id }), { timeoutMs: 440_000 });
       await reloadJobs(); setFound(result.job_ids);
-      setLines((current) => [...current, { role: "assistant", content: result.summary, ids: result.job_ids }]);
+      setLines((current) => [...current, { role: "assistant", content: result.summary, ids: result.job_ids, hidden: result.hidden_ids }]);
       setConversations(await apiRequest<Conversation[]>("/assistant/conversations"));
     } catch (reason) { setLines((current) => current.slice(0, -1)); setInput(text); setMode("search"); throw reason; }
   }
@@ -131,8 +133,13 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
   }
 
   const known = new Map(applications.map((item) => [item.job_id, item]));
-  const shown = found.length ? found.map((id) => jobs.find((job) => job.id === id)).filter((job): job is Job => Boolean(job))
-    : jobs.filter((job) => !known.has(job.id)).slice(0, 10);
+  const inRange = (job: Job) => job.ai_fit_score === null || (job.ai_fit_score >= range.score_min && job.ai_fit_score <= range.score_max);
+  const card = (job: Job) => <JobCard key={job.id} job={job} application={known.get(job.id)} onCategory={onCategory} onRate={onRate}/>;
+  const byId = (ids: string[] = []) => ids.map((id) => jobs.find((job) => job.id === id)).filter((job): job is Job => Boolean(job));
+  const folded = (list: Job[]) => list.length > 0 && <details className="hidden-jobs"><summary>{list.length === 1 ? "1 ausgeblendete Stelle ansehen" : list.length + " ausgeblendete ansehen"}</summary>{list.map(card)}</details>;
+  const unfiled = jobs.filter((job) => !known.has(job.id));
+  const shown = found.length ? byId(found) : unfiled.filter(inRange).slice(0, 10);
+  const outside = unfiled.filter((job) => !inRange(job)).slice(0, 20);
   const searchBlocked = mode === "search" && (!canSearch || !useProfile);
 
   return <section className="dash-card chat" aria-labelledby="chat-title">
@@ -155,12 +162,14 @@ export default function ChatPanel({ jobs, applications, reloadJobs, onCategory, 
         {lines.length === 0 && !busy && <p className="chat-empty">Frag zum Beispiel: «Welche Rolle passt zu meinen Stärken?»</p>}
         {lines.map((line, index) => <Fragment key={index}>
           <div className={"bubble " + line.role}>{line.role === "assistant" ? <RichText text={line.content}/> : line.content}</div>
-          {line.ids?.map((id) => jobs.find((job) => job.id === id)).filter((job): job is Job => Boolean(job)).map((job) => <JobCard key={job.id} job={job} application={known.get(job.id)} onCategory={onCategory} onRate={onRate}/>)}
+          {byId(line.ids).map(card)}
+          {folded(byId(line.hidden))}
         </Fragment>)}
       </> : <>
-        {shown.length === 0 && !busy && <p className="chat-empty">Beschreibe unten, was du suchst. Die Treffer erscheinen hier mit Score, Link und Life-Ticker-Auswahl.</p>}
+        {shown.length === 0 && !busy && <p className="chat-empty">Starte oben die Suche oder beschreibe unten, was du suchst. Die Treffer erscheinen hier mit Score, Link und Life-Ticker-Auswahl.</p>}
         {!found.length && shown.length > 0 && <p className="dash-muted">Gefundene Stellen, die du noch nicht abgelegt hast</p>}
-        {shown.map((job) => <JobCard key={job.id} job={job} application={known.get(job.id)} onCategory={onCategory} onRate={onRate}/>)}
+        {shown.map(card)}
+        {folded(outside)}
       </>}
       {busy && <p className="dash-muted">{mode === "chat" && !lines.at(-1)?.content.startsWith("Stellensuche:") ? assistant + " antwortet …" : assistant + " durchsucht das Web. Das kann einige Minuten dauern …"}</p>}
     </div>

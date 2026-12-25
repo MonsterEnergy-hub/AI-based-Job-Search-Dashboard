@@ -21,6 +21,8 @@ export type Application = {
   id: string; job_id: string; status: string; applied_at: string | null; follow_up_at: string | null;
   follow_up_anchor_at: string | null; job: Job;
 };
+export type Range = { score_min: number; score_max: number; rating_min: number; rating_max: number };
+export type ChatStatus = { connected: boolean; approved: boolean };
 export type Prompt = { id: string; platform: string; version: number; prompt_text: string; created_at: string };
 
 /** Bezeichnungen im Life Ticker und die dazugehörigen gespeicherten Statuswerte. */

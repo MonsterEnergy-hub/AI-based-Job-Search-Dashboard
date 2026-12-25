@@ -5,8 +5,8 @@ import { Settings } from "lucide-react";
 
 export type Version = "a" | "b";
 
-export default function HeaderControls({ version, onVersion, onAddRule, onEditPrompt, onDeleteIkigai }: {
-  version: Version; onVersion: (version: Version) => void; onAddRule: () => void; onEditPrompt: () => void; onDeleteIkigai: () => Promise<void>;
+export default function HeaderControls({ version, onVersion, onAddRule, onEditPrompt, onTemplate, onDeleteIkigai }: {
+  version: Version; onVersion: (version: Version) => void; onAddRule: () => void; onEditPrompt: () => void; onTemplate: () => void; onDeleteIkigai: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -37,6 +37,7 @@ export default function HeaderControls({ version, onVersion, onAddRule, onEditPr
       <h3>Master-Prompt</h3>
       <button type="button" onClick={() => act(onEditPrompt)}>Ändern</button>
       <button type="button" onClick={() => act(onAddRule)}>Regel ergänzen</button>
+      <button type="button" onClick={() => act(onTemplate)}>Kopiervorlage</button>
       <h3>Benutzer</h3>
       <Link href="/karrierepfad">Karriereprofil</Link>
       <Link href="/lebenslauf">Lebenslauf</Link>

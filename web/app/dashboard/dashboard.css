@@ -36,4 +36,5 @@
 @media(prefers-reduced-motion:reduce){.dash *{transition:none!important}}
 .dash .prompt-kinds button{flex:1;justify-content:center;padding:5px 8px}
 
-.dash .search-rules{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center}.dash .search-rules h2{margin:0;flex-basis:100%}.dash .search-rules fieldset{border:0;padding:0;margin:0;min-width:0}.dash .search-rules legend{font-weight:600;padding:0}.dash .range-row{display:flex;gap:12px;margin:6px 0}.dash .range-row label{display:flex;align-items:center;gap:6px}.dash .range-row input{width:72px;font-size:16px;padding:6px 8px}.dash .search-rules p{margin:0}
+.dash .search-rules{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}.dash .search-rules fieldset{border:0;padding:0;margin:0;min-width:0}.dash .range-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dash .range-row label{display:flex;align-items:center;gap:6px}.dash .range-row input{width:64px;font-size:16px;padding:6px 8px}.dash .search-rules p{margin:0}.dash .next-step{flex-basis:100%}.dash .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.dash .hidden-jobs>summary{cursor:pointer}.dash .hidden-jobs[open]{display:grid;gap:12px}
+

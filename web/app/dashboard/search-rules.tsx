@@ -1,43 +1,41 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import { apiRequest } from "../../lib/api";
-import { errorText, json } from "./types";
+import { errorText, json, type Range } from "./types";
 
-type Range = { score_min: number; score_max: number; rating_min: number; rating_max: number };
 const SCALES = [
-  { label: "Score der Stelle", hint: "Nur Treffer in diesem Bereich (1 = nein, 10 = sehr gut)", from: "score_min", to: "score_max", top: 10 },
-  { label: "Meine Bewertung", hint: "So bewertete Stellen dienen als Vorbild (1 bis 5)", from: "rating_min", to: "rating_max", top: 5 },
+  { label: "Score der Stelle", hint: "1 = nein, 10 = sehr gut. Andere Treffer werden eingeklappt.", from: "score_min", to: "score_max", top: 10 },
+  { label: "Meine Bewertung", hint: "So bewertete Stellen dienen der Suche als Vorbild.", from: "rating_min", to: "rating_max", top: 5 },
 ] as const;
+const asText = (value: Range) => ({ score_min: String(value.score_min), score_max: String(value.score_max), rating_min: String(value.rating_min), rating_max: String(value.rating_max) });
 
-export default function SearchRules({ onStartSearch }: { onStartSearch: () => void }) {
-  const [range, setRange] = useState<Record<keyof Range, string>>({ score_min: "1", score_max: "10", rating_min: "4", rating_max: "5" });
+export default function SearchRules({ range, nextStep, onStart }: { range: Range; nextStep: ReactNode; onStart: (range: Range) => void }) {
+  const [draft, setDraft] = useState(asText(range));
   const [error, setError] = useState("");
-  const asText = (value: Range) => ({ score_min: String(value.score_min), score_max: String(value.score_max), rating_min: String(value.rating_min), rating_max: String(value.rating_max) });
-  useEffect(() => { apiRequest<Range>("/assistant/search-range").then((value) => setRange(asText(value))).catch(() => undefined); }, []);
+  useEffect(() => { setDraft(asText(range)); }, [range]);
 
   async function start() {
     setError("");
-    const value = { score_min: Number(range.score_min), score_max: Number(range.score_max), rating_min: Number(range.rating_min), rating_max: Number(range.rating_max) };
+    const value = { score_min: Number(draft.score_min), score_max: Number(draft.score_max), rating_min: Number(draft.rating_min), rating_max: Number(draft.rating_max) };
     if (value.score_min > value.score_max || value.rating_min > value.rating_max) { setError("«von» darf nicht grösser sein als «bis»."); return; }
     try {
       await apiRequest("/assistant/search-range", json("PUT", value));
-      onStartSearch();
+      onStart(value);
     } catch (reason) { setError(errorText(reason, "Die Bereiche konnten nicht gespeichert werden.")); }
   }
 
-  return <form className="dash-card search-rules" aria-labelledby="rules-title" onSubmit={(event) => { event.preventDefault(); void start(); }}>
-    <h2 id="rules-title">Suchregeln</h2>
-    {SCALES.map((scale) => <fieldset key={scale.label}>
-      <legend>{scale.label}</legend>
-      <div className="range-row">
+  return <form className="dash-card search-rules" aria-label="Suchregeln" onSubmit={(event) => { event.preventDefault(); void start(); }}>
+    {SCALES.map((scale) => <fieldset key={scale.label} title={scale.hint}>
+      <legend className="sr-only">{scale.label}</legend>
+      <div className="range-row"><strong aria-hidden="true">{scale.label}</strong>
         {[scale.from, scale.to].map((key, index) => <label key={key}>{index ? "bis" : "von"}
-          <input type="number" required min={1} max={scale.top} step={1} value={range[key]} aria-label={scale.label + (index ? " bis" : " von")}
-            onChange={(event) => setRange({ ...range, [key]: event.target.value })}/></label>)}
+          <input type="number" required min={1} max={scale.top} step={1} value={draft[key]} aria-label={scale.label + (index ? " bis" : " von")}
+            onChange={(event) => setDraft({ ...draft, [key]: event.target.value })}/></label>)}
       </div>
-      <p className="dash-muted">{scale.hint}</p>
     </fieldset>)}
     <button type="submit" className="dash-primary"><Search size={16}/> Suche im Chat starten</button>
+    <p className="next-step" role="status">{nextStep}</p>
     {error && <p className="dash-error" role="alert">{error}</p>}
   </form>;
 }

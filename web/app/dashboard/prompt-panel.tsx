@@ -11,7 +11,7 @@ const KINDS = [
 ] as const;
 type Kind = typeof KINDS[number]["id"];
 
-export default function PromptPanel({ adding, onAddingDone, onStartSearch }: { adding: boolean; onAddingDone: () => void; onStartSearch: () => void }) {
+export default function PromptPanel({ adding, onAddingDone, editRequest }: { adding: boolean; onAddingDone: () => void; editRequest: { kind: "search" | "general"; at: number } }) {
   const [kind, setKind] = useState<Kind>("search");
   const [prompts, setPrompts] = useState<Prompt[]>([]);
   const [defaults, setDefaults] = useState<Record<string, string>>({});
@@ -37,6 +37,12 @@ export default function PromptPanel({ adding, onAddingDone, onStartSearch }: { a
     }).catch((reason: unknown) => setError(errorText(reason, "Master-Prompt konnte nicht geladen werden.")));
   }, []);
 
+  // Das Zahnrad öffnet den Such-Prompt oder die Kopiervorlage.
+  useEffect(() => {
+    if (!editRequest.at) return;
+    openKind(editRequest.kind);
+    requestAnimationFrame(() => document.getElementById("master-prompt-text")?.focus());
+  }, [editRequest]); // eslint-disable-line react-hooks/exhaustive-deps
   async function run(action: () => Promise<string>) {
     setBusy(true); setError(""); setMessage("");
     try { setMessage(await action()); } catch (reason) { setError(errorText(reason, "Das hat nicht geklappt.")); } finally { setBusy(false); }
@@ -61,7 +67,7 @@ export default function PromptPanel({ adding, onAddingDone, onStartSearch }: { a
     <header className="chat-head"><h2 id="prompt-title">Master-Prompt</h2>
       {own.length > 0 && <select aria-label="Version" value={activeId} onChange={(event) => show(own.find((item) => item.id === event.target.value), template)}>{own.map((item) => <option key={item.id} value={item.id}>Version {item.version}</option>)}{template && <option value="">Vorlage</option>}</select>}
     </header>
-    <div className="segmented prompt-kinds" role="group" aria-label="Welcher Master-Prompt">{KINDS.map((item) => <button key={item.id} type="button" aria-pressed={kind === item.id} onClick={() => openKind(item.id)}>{item.label}</button>)}</div>
+    <div className="segmented prompt-kinds" role="group" aria-label="Welcher Master-Prompt">{KINDS.filter((item) => item.id !== "general" || kind === "general").map((item) => <button key={item.id} type="button" aria-pressed={kind === item.id} onClick={() => openKind(item.id)}>{item.label}</button>)}</div>
     <p className="dash-muted">{KINDS.find((item) => item.id === kind)?.hint}</p>
     {adding && <form className="rule-form" onSubmit={(event) => { event.preventDefault(); void addRule(); }}>
       <label>Neue Regel<input autoFocus required maxLength={200} value={rule.title} onChange={(event) => setRule({ ...rule, title: event.target.value })} placeholder="z. B. Pensum"/></label>
@@ -70,9 +76,8 @@ export default function PromptPanel({ adding, onAddingDone, onStartSearch }: { a
     </form>}
     <textarea id="master-prompt-text" className="prompt-text" aria-label="Master-Prompt bearbeiten" value={text} onChange={(event) => { setText(event.target.value); setMessage(""); }} placeholder="Noch keine Kopiervorlage. Erstelle sie aus deinem Profil oder schreib deine eigene."/>
     <div className="button-row">
-      {kind === "search" && !changed && <button type="button" className="dash-primary" onClick={onStartSearch}>Suche im Chat starten</button>}
       {changed && <button type="button" className="dash-primary" disabled={busy || text.trim().length < 20} onClick={() => void save()}>{activeId === newest?.id || !newest ? "Änderung speichern" : "Diese Fassung verwenden"}</button>}
-      <button type="button" className={changed || kind === "search" ? "dash-secondary" : "dash-primary"} disabled={!text.trim() || busy} onClick={() => void copy()}>{message === "Kopiert." ? <Check size={16}/> : <Copy size={16}/>} Kopieren</button>
+      <button type="button" className={changed ? "dash-secondary" : "dash-primary"} disabled={!text.trim() || busy} onClick={() => void copy()}>{message === "Kopiert." ? <Check size={16}/> : <Copy size={16}/>} Kopieren</button>
       {kind === "general" && <button type="button" className="dash-secondary" disabled={busy} onClick={() => void generate()}>{own.length ? "Neu erstellen" : "Erstellen"}</button>}
     </div>
     {message && <p className="dash-notice" role="status">{message}</p>}{error && <p className="dash-error" role="alert">{error}</p>}

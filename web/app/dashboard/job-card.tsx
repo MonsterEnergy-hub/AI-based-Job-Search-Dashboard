@@ -8,13 +8,13 @@ export default function JobCard({ job, application, onCategory, onRate }: {
   onCategory: (job: Job, status: string) => void; onRate: (job: Job, rating: number | null) => void;
 }) {
   return <article className="job-result">
-    <div className="job-score" aria-label={job.ai_fit_score ? "Score " + job.ai_fit_score + " von 10" : "Noch kein Score"}><strong>{job.ai_fit_score ?? "–"}</strong><span>von 10</span></div>
+    <div className="job-score" aria-label={job.ai_fit_score ? "Score " + job.ai_fit_score + " von 10" : "Noch kein Score"}><strong>{job.ai_fit_score ?? "–"}</strong><span>{job.ai_fit_score ? "KI von 10" : "ohne Score"}</span></div>
     <div className="job-body">
       <h3>{job.title}</h3>
       <p className="job-where">{[job.company.name, job.location, job.employment_percent, job.work_model].filter(Boolean).join(" · ")}</p>
       {job.company.description && <p><b>Firma:</b> {job.company.description}</p>}
       {job.description && <p><b>Stelle:</b> {job.description.length > 420 ? job.description.slice(0, 420) + "…" : job.description}</p>}
-      {job.ai_fit_rationale && <p><b>Warum dieser Score:</b> {job.ai_fit_rationale}</p>}
+      {job.ai_fit_rationale && <p><b>KI-Einschätzung zum Score:</b> {job.ai_fit_rationale}</p>}
       <fieldset className="likert"><legend>Deine Bewertung</legend><span>passt nicht</span>
         {[1, 2, 3, 4, 5].map((value) => <button key={value} type="button" aria-pressed={job.user_rating === value} aria-label={value + " von 5"} onClick={() => onRate(job, job.user_rating === value ? null : value)}>{value}</button>)}
         <span>passt sehr</span></fieldset>

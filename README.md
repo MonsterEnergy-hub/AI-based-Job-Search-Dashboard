@@ -9,16 +9,18 @@ Kennst du das? Zwölf offene Tabs, drei Lebenslauf-Versionen, und bei wem wollte
 ## Was du davon hast
 
 - **Du weisst, wonach du suchst.** 50 Fragen führen dich zu deinem Ikigai und zu Suchbegriffen, die du direkt auf LinkedIn, Indeed oder jobs.ch verwendest.
-- **Du erkennst schneller, was passt.** Claude oder ChatGPT sucht Stellen, auch mit verwandten Begriffen und auf Karriereseiten von Firmen, und bewertet sie von 1 bis 10 mit Begründung. Deine eigene Bewertung fliesst in die nächste Suche ein.
-- **Du bestimmst den Rahmen.** Ganz oben tippst du ein, welchen Score (1 bis 10) du sehen willst und welche deiner Bewertungen (1 bis 5) als Vorbild dienen.
-- **Du redest mit deiner Suche.** «Suche im Chat starten» schickt deine Suchregeln an Claude oder ChatGPT. Die Treffer stehen im Chat, und du fragst direkt nach: vergleichen, aussortieren, nachhaken. Du kopierst nichts hin und her.
+- **Du siehst immer den nächsten Schritt.** Unter den beiden Skalen steht genau eine Aufgabe: Ikigai ausfüllen, Profil freigeben, Abo verbinden oder suchen.
+- **Du erkennst schneller, was passt.** Claude oder ChatGPT sucht Stellen, auch mit verwandten Begriffen, und schätzt jeden Treffer von 1 bis 10 mit Begründung ein. Das ist eine KI-Einschätzung, keine Messung. Deine eigene Bewertung fliesst in die nächste Suche ein.
+- **Du bestimmst den Rahmen, ohne etwas zu verlieren.** Ganz oben tippst du ein, welchen Score (1 bis 10) du sehen willst und welche deiner Bewertungen (1 bis 5) als Vorbild dienen. Treffer ausserhalb des Bereichs bleiben gespeichert und lassen sich aufklappen.
+- **Deine Suche lernt Arbeitgeber kennen.** CareerOS merkt sich gefundene Rankings und Firmen und setzt bei jeder Suche einen anderen Schwerpunkt. Karriereseiten auf Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio und Teamtailor liest es direkt, ohne KI und ohne Tokens. Diese Treffer haben noch keinen Score.
+- **Du redest mit deiner Suche.** «Suche im Chat starten» schickt deine Suchregeln an Claude oder ChatGPT. Die Treffer stehen im Chat, und du fragst direkt nach: vergleichen, aussortieren, nachhaken. Du kopierst nichts hin und her. Deine Suchregeln änderst du über das Zahnrad.
 - **Du vergisst niemanden.** Der Life Ticker zeigt, was dich interessiert, wo du im Rennen bist und wann es Zeit ist, dich wieder zu melden: eine Woche nach der Bewerbung.
 - **Du bleibst du.** CareerOS passt deinen Lebenslauf an jede Stelle an: Stationen umordnen, ausbauen, kürzen. Jeder Vorschlag ist mit deinen Unterlagen belegt. Du entscheidest, was hineinkommt.
 
 ## In vier Schritten startklar
 
 1. Installiere [Python](https://www.python.org/downloads/) ab 3.11, [Node.js](https://nodejs.org/) ab 20 und [Claude Code](https://code.claude.com/docs/en/setup). Für ChatGPT zusätzlich [Codex CLI](https://developers.openai.com/codex/cli/).
-2. Führe im Terminal `claude auth login` aus und melde dich mit deinem Claude-Konto an. Für ChatGPT: `codex login`, dann «Sign in with ChatGPT».
+2. Mit Claude verbinden: im Terminal `claude auth login`. Mit ChatGPT verbinden: `codex login`, dann «Sign in with ChatGPT».
 3. Lade CareerOS über **Code → Download ZIP** herunter und entpacke es.
 4. Starte `launch.command` (Mac) oder `start-windows.bat` (Windows).
 
@@ -38,7 +40,7 @@ CareerOS ist eine Vorschau, noch kein fertiges Produkt.
 
 - Der Start wird auf macOS und Windows automatisch getestet, die Verbindungen zu Claude und ChatGPT noch nicht mit echten Konten.
 - LinkedIn und Indeed liest CareerOS nicht automatisch aus. Du bekommst Suchbegriffe und Direktlinks.
-- Version B hat die Score-Felder und ChatGPT nicht.
+- Version B hat die Score-Felder, ChatGPT, die ausgeblendeten Treffer und das Firmengedächtnis nicht.
 - Der Umschalter **B · Claude** führt zu einer privaten Online-Version, die nur der Besitzer öffnen kann. Den Quelltext findest du in [`version-b`](version-b/index.html).
 
 ## Was Ikigai ist, und was nicht
@@ -92,7 +94,8 @@ CareerOS ist eine **Local-First-Desktop-Anwendung mit internetabhängigen Funkti
 - Frontend: Next.js, React, TypeScript
 - Backend: Python, FastAPI
 - Datenhaltung: SQLite (lokal)
-- KI-Anbieter: Claude über das eigene Abo (Claude Code), OpenAI, Anthropic und Google Gemini über API-Schlüssel
+- KI-Anbieter: Claude über das eigene Abo (Claude Code), ChatGPT über das eigene Abo (Codex CLI); OpenAI, Anthropic und Google Gemini über API-Schlüssel
+- Bei ChatGPT entfernt CareerOS alle Werkzeuge ausser der Websuche. Ein [automatischer Test](.github/workflows/codex-sandbox.yml) prüft wöchentlich mit der neuesten Codex-Version, ob das noch gilt.
 
 </details>
 
@@ -102,6 +105,8 @@ CareerOS ist eine **Local-First-Desktop-Anwendung mit internetabhängigen Funkti
 - Deutschsprachiges Dashboard und Karriereprofil mit lokaler Speicherung und Profilversionierung
 - Suchpräferenzen für Zielrollen, Branchen, Ausschlüsse, Region, Pensum, Arbeitsmodell und Suchsprachen
 - Suchprompt-Generator für allgemeine Websuche, LinkedIn, Indeed, jobs.ch, JobScout24 und Unternehmens-Karriereseiten
+- Kompaktes Gedächtnis für Rankings und Arbeitgeber, drei wechselnde Suchschwerpunkte, direkter Abruf unterstützter Karriereseiten (höchstens 4 Seiten und 5 Stellen je Suche)
+- Die 8 Gewichte unter **Einstellungen → Suche** gelten für die Einzelbewertung unter «Jobs», nicht für den Score der Dashboard-Suche
 - Unternehmen manuell erfassen und Dubletten anhand normalisiertem Namen vermeiden
 - Öffentliche Stellen-Feeds von Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio und Teamtailor abrufen; Stellen werden dedupliziert und Unternehmen zugeordnet
 - Zugriffsprotokoll mit Kennzeichnung von Einschränkungen (z. B. HTTP 403/429)

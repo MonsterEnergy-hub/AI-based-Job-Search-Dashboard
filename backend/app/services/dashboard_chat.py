@@ -189,7 +189,10 @@ SEARCH_PROMPT = (
     f"Gib ausschliesslich JSON zurück: {{\"jobs\": [höchstens {MAX_FOUND_JOBS} Objekte mit title, company, "
     "company_summary (1-2 Sätze), location, job_summary (2-3 Sätze), employment_percent, work_model, url, "
     "score (Ganzzahl 1-10), reason (1-2 Sätze)], \"note\": \"kurzer Hinweis zu Lücken\", "
-    f"\"related_terms\": [höchstens {RELATED_TERMS} verwandte Jobtitel als Suchbegriffe]}}. "
+    f"\"related_terms\": [höchstens {RELATED_TERMS} verwandte Jobtitel als Suchbegriffe], "
+    "\"rankings\": [genutzte Rankings mit Jahr], "
+    "\"employers\": [höchstens 8 passende Arbeitgeber als {name, career_url}]}. "
+    "fokus nennt den Schwerpunkt dieser Suche. "
     "bereich nennt, welche Scores ich sehen will und welche meiner Bewertungen als Vorbild dienen. Schreibe Schweizer Hochdeutsch."
 )
 

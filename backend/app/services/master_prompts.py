@@ -16,7 +16,7 @@ DEFAULT_PROMPTS = {
 2. Rankings zuerst: Suche zu meiner Branche oder meinem Interesse offizielle, öffentliche Rankings oder Verzeichnisse (Behörden, Verbände, anerkannte Arbeitgeberrankings). Prüfe die eigenen Karriereseiten der passenden Firmen daraus. Nenne im Hinweis das Ranking mit Jahr. Findest du keines, sag es und erfinde keines.
 3. Bewerbersysteme systematisch: Suche gezielt auf Workday (myworkdayjobs.com), SuccessFactors, SmartRecruiters, Greenhouse, Lever, Ashby, Personio, Recruitee, Teamtailor und Workable.
 4. Suche auch auf Jobplattformen (LinkedIn, Indeed, jobs.ch, JobScout24).
-5. Teile die Suchen auf: etwa 1 für Rankings, 3 für Karriereseiten und Bewerbersysteme, 2 für Jobplattformen.
+5. Setze den Schwerpunkt, den fokus nennt. Bereits bekannte Rankings und Arbeitgeber musst du nicht neu suchen.
 6. Leite die Suchbegriffe aus meinem Ikigai ab, also aus Aufgaben, Stärken und Wirkung, nicht nur aus Titeln. Nutze auf LinkedIn und anderen Jobplattformen auch verwandte Jobtitel, Synonyme, englische Varianten und angrenzende Branchen.
 7. Bevorzuge das Originalinserat beim Arbeitgeber.
 8. Gewichte Ikigai, Kompetenzen, Region und Pensum. Meine Bewertungen von 1 bis 5 zeigen, was mir gefällt; eine tiefe Note schliesst weder die Firma noch den Jobtitel aus.

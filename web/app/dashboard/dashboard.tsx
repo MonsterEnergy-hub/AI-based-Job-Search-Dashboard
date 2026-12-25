@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../../lib/api";
 import ChatPanel from "./chat-panel";
@@ -8,7 +9,7 @@ import LifeTicker from "./life-ticker";
 import PromptPanel from "./prompt-panel";
 import SearchRules from "./search-rules";
 import VersionB from "./version-b";
-import { errorText, json, type Application, type Job, type Profile } from "./types";
+import { errorText, json, type Application, type Job, type Profile, type ChatStatus, type Range } from "./types";
 import "./dashboard.css";
 
 export default function Dashboard() {
@@ -19,6 +20,10 @@ export default function Dashboard() {
   const [applications, setApplications] = useState<Application[]>([]);
   const [adding, setAdding] = useState(false);
   const [searchRequest, setSearchRequest] = useState(0);
+  const [editRequest, setEditRequest] = useState<{ kind: "search" | "general"; at: number }>({ kind: "search", at: 0 });
+  const [range, setRange] = useState<Range>({ score_min: 1, score_max: 10, rating_min: 4, rating_max: 5 });
+  const [chatStatus, setChatStatus] = useState<ChatStatus | null>(null);
+  useEffect(() => { apiRequest<Range>("/assistant/search-range").then(setRange).catch(() => undefined); }, []);
   const [reviewKey, setReviewKey] = useState(0);
   const [error, setError] = useState("");
 
@@ -62,23 +67,33 @@ export default function Dashboard() {
     setReviewKey((value) => value + 1);
   });
   const deleteIkigai = () => guarded(async () => { await apiRequest("/ikigai", { method: "DELETE" }); await loadProfile(); });
-  function focusPrompt() {
+  function openPrompt(kind: "search" | "general") {
     changeVersion("a");
-    requestAnimationFrame(() => document.getElementById("master-prompt-text")?.focus());
+    setEditRequest((value) => ({ kind, at: value.at + 1 }));
+  }
+
+  // Immer nur der eine nächste Schritt.
+  function nextStep() {
+    if (!profile?.ikigai?.synthesis?.result) return <>Nächster Schritt: <Link href="/ikigai-interview">Ikigai ausfüllen</Link>, dann trifft die Suche besser.</>;
+    if (!profile.ai_reviewed_for_context) return <>Nächster Schritt: <Link href="/einstellungen/wissen">Profil prüfen und freigeben</Link>.</>;
+    if (!chatStatus) return "";
+    if (!chatStatus.connected) return <>Nächster Schritt: <Link href="/einstellungen">mit Claude oder ChatGPT verbinden</Link>.</>;
+    if (!chatStatus.approved) return "Nächster Schritt: Kurzfassung unten im KI-Chat unter «Stellen» ansehen und freigeben.";
+    return "Alles bereit. Starte deine Suche.";
   }
 
   return <main className="dash">
     <header className="dash-top"><h1>CareerOS</h1>
-      <HeaderControls version={version} onVersion={changeVersion} onDeleteIkigai={deleteIkigai} onEditPrompt={focusPrompt} onAddRule={() => { changeVersion("a"); setAdding(true); }}/>
+      <HeaderControls version={version} onVersion={changeVersion} onDeleteIkigai={deleteIkigai} onEditPrompt={() => openPrompt("search")} onTemplate={() => openPrompt("general")} onAddRule={() => { changeVersion("a"); setAdding(true); }}/>
     </header>
     {error && <p className="dash-error" role="alert">{error}</p>}
     {version === "b" ? <VersionB/> : <>
-      <SearchRules onStartSearch={() => setSearchRequest((value) => value + 1)}/>
+      <SearchRules range={range} nextStep={nextStep()} onStart={(value) => { setRange(value); setSearchRequest((current) => current + 1); }}/>
       <IkigaiPanel profile={profile} terms={search.terms} location={search.location}/>
       <LifeTicker applications={applications} onMove={(item, status) => void move(item, status)}/>
       <div className="dash-columns">
-        <ChatPanel searchRequest={searchRequest} jobs={jobs} applications={applications} reloadJobs={async () => { await Promise.all([loadJobs(), loadProfile()]); }} reviewKey={String(reviewKey)} onCategory={(job, status) => void categorize(job, status)} onRate={(job, value) => void rate(job, value)}/>
-        <PromptPanel onStartSearch={() => setSearchRequest((value) => value + 1)} adding={adding} onAddingDone={() => setAdding(false)}/>
+        <ChatPanel range={range} onStatus={setChatStatus} searchRequest={searchRequest} jobs={jobs} applications={applications} reloadJobs={async () => { await Promise.all([loadJobs(), loadProfile()]); }} reviewKey={String(reviewKey)} onCategory={(job, status) => void categorize(job, status)} onRate={(job, value) => void rate(job, value)}/>
+        <PromptPanel editRequest={editRequest} adding={adding} onAddingDone={() => setAdding(false)}/>
       </div>
     </>}
   </main>;

@@ -1,6 +1,7 @@
 """Provider-backed dashboard assistant chat; profile data is never attached implicitly."""
 from __future__ import annotations
 
+import asyncio
 import re
 from time import perf_counter
 from typing import Literal
@@ -14,6 +15,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.services import search_memory
 from app.services import claude_code, codex
 from app.services.ai_orchestrator import bounded_post, prepare_ai_prompt, response_text
 from app.services.ai_providers import PROVIDERS, get_api_key
@@ -23,7 +25,7 @@ from app.models.assistant_conversation import AssistantConversation
 from app.models.company import Company
 from app.models.job import Job
 from app.models.profile import CareerProfile
-from app.services.dashboard_chat import SEARCH_PROMPT, approval_digest, compact_context, master_instructions, parse_found_jobs, private_values, search_context, version_b_export, related_terms, search_range
+from app.services.dashboard_chat import SEARCH_PROMPT, approval_digest, compact_context, master_instructions, parse_found_jobs, private_values, search_context, version_b_export, related_terms, search_range, search_terms
 from app.services.master_knowledge import _sanitize
 from app.services.master_prompts import active_prompt
 from app.services.seen_jobs import find_same_ad, seen_for_prompt, slug, without_tracking
@@ -98,7 +100,7 @@ def export_for_version_b(db: Session = Depends(get_db)):
     return data
 
 
-def _store_found(db: Session, found: list[dict], *, source: str, provider: str, model: str) -> tuple[list[str], int]:
+def _store_found(db: Session, found: list[dict], *, source: str, provider: str | None, model: str | None) -> tuple[list[str], int]:
     """Treffer speichern; bereits gezeigte Inserate werden nicht erneut angelegt."""
     now = datetime.now(timezone.utc)
     ids: list[str] = []
@@ -122,7 +124,7 @@ def _store_found(db: Session, found: list[dict], *, source: str, provider: str, 
                 employment_percent=item["employment_percent"], work_model=item["work_model"], original_url=url,
                 source_name=f"{source} · {item['host']}"[:200], verification_status="Unverifiziert",
                 ai_fit_score=item["score"], ai_fit_rationale=item["reason"], ai_fit_provider=provider,
-                ai_fit_model=model, ai_fit_evaluated_at=now,
+                ai_fit_model=model, ai_fit_evaluated_at=now if item["score"] else None,
             )
             db.add(job)
             db.flush()
@@ -133,11 +135,13 @@ def _store_found(db: Session, found: list[dict], *, source: str, provider: str, 
     return ids, len(known)
 
 
-def _search_summary(db: Session, ids: list[str], known: int, note: str) -> str:
+def _search_summary(db: Session, ids: list[str], known: int, hidden: int, note: str) -> str:
     """Kurze Trefferliste für den Chat, damit Rückfragen sich darauf beziehen können."""
     lines = ["Neu gefunden:" if ids else "Keine neuen Stellen gefunden."]
     for job in (db.get(Job, job_id) for job_id in ids):
-        lines.append(f"- **{job.title}**, {job.company.name}, {job.location or 'Ort unbekannt'} · Score {job.ai_fit_score}/10 · {job.original_url}")
+        lines.append(f"- **{job.title}**, {job.company.name}, {job.location or 'Ort unbekannt'} · {f'Score {job.ai_fit_score}/10' if job.ai_fit_score else 'von der Firmenseite, noch ohne Score'} · {job.original_url}")
+    if hidden:
+        lines.append(f"{hidden} ausserhalb deines Score-Bereichs, eingeklappt.")
     if known:
         lines.append(f"{known} bereits gezeigte ausgeblendet.")
     return "\n".join(lines + ([note] if note else []))
@@ -206,7 +210,8 @@ async def search_jobs(data: JobSearchInput, db: Session = Depends(get_db)):
     summary_context["bewertete_stellen"] = [
         row for row in summary_context["bewertete_stellen"]
         if bounds["rating_min"] <= (row.get("persoenlich_1_5") or 0) <= bounds["rating_max"]]
-    payload = _sanitize({"suchauftrag": data.query, "profil_kurzfassung": summary_context,
+    memory = search_memory.load(_profile(db))
+    payload = _sanitize({"suchauftrag": data.query, **search_memory.for_prompt(memory), "profil_kurzfassung": summary_context,
                          "bereich": {"score": f"{bounds['score_min']} bis {bounds['score_max']} von 10",
                                      "vorbild_bewertungen": f"{bounds['rating_min']} bis {bounds['rating_max']} von 5"},
                          "master_prompt": active_prompt(db, "search"), "bereits_gezeigt": seen_for_prompt(db)}, private_values(db))
@@ -221,21 +226,31 @@ async def search_jobs(data: JobSearchInput, db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc)
     record_usage(db, "job_search", data.provider, data.model,
                  normalize_usage(data.provider, response, full_prompt, int((perf_counter() - started) * 1000)))
-    inside = [item for item in found if bounds["score_min"] <= item["score"] <= bounds["score_max"]]
-    if len(inside) < len(found):
-        note = f"{len(found) - len(inside)} ausserhalb deines Score-Bereichs ausgeblendet. {note}".strip()
-    found = inside
-    terms = related_terms(response_text(data.provider, response))
+    raw = response_text(data.provider, response)
     profile = _profile(db)
-    if profile is not None and terms:
-        profile.preferences = {**(profile.preferences or {}), "related_terms": terms}
-    ids, known = _store_found(db, found, source="ChatGPT-Websuche" if data.provider == "codex" else "Claude-Websuche",
+    memory = search_memory.update(memory, raw)
+    terms = related_terms(raw)
+    if profile is not None:
+        preferences = {**(profile.preferences or {}), "search_memory": memory}
+        if terms:
+            preferences["related_terms"] = terms
+        profile.preferences = preferences
+    inside = [item for item in found if bounds["score_min"] <= item["score"] <= bounds["score_max"]]
+    outside = [item for item in found if item not in inside]
+    ids, known = _store_found(db, inside, source="ChatGPT-Websuche" if data.provider == "codex" else "Claude-Websuche",
                               provider=data.provider, model=data.model)
-    summary = _search_summary(db, ids, known, note)
+    # Auch Treffer ausserhalb des Bereichs speichern, damit sie nicht nochmals gesucht werden.
+    hidden_ids, hidden_known = _store_found(db, outside, source="Websuche", provider=data.provider, model=data.model)
+    shown = search_terms(profile)
+    direct = await asyncio.to_thread(search_memory.employer_jobs, db, memory, shown["terms"], shown["location"])
+    direct_ids, direct_known = _store_found(db, direct, source="Firmenseite", provider=None, model=None)
+    ids += direct_ids
+    known += hidden_known + direct_known
+    summary = _search_summary(db, ids, known, len(hidden_ids), note)
     if conversation is not None:
         _remember(conversation, f"Stellensuche: {data.query}", summary, data.provider, data.model)
         db.commit()
-    return {"job_ids": ids, "new": len(ids), "known": known, "note": note, "summary": summary}
+    return {"job_ids": ids, "hidden_ids": hidden_ids, "new": len(ids), "known": known, "note": note, "summary": summary}
 
 
 @router.post("/chat")

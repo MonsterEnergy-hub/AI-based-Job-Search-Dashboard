@@ -88,7 +88,9 @@ export default function SearchSettingsPage() {
               <p>{insights.message}</p>
               {insights.ready && insights.suggested_weights && <><div className="assistant-learning-counts"><span>{insights.high_rating_count} hohe Bewertungen (4–5)</span><span>{insights.low_rating_count} tiefe Bewertungen (1–2)</span></div><div className="assistant-learning-list">{insights.insights.slice(0,3).map(item=><div key={item.criterion}><span>{criteria.find(([key])=>key===item.criterion)?.[1]??item.criterion}</span><strong>+{item.difference.toFixed(1)}</strong></div>)}</div><button className="assistant-secondary" onClick={()=>void saveWeights({...weights,...insights.suggested_weights})}>Vorgeschlagene Gewichte übernehmen</button></>}
             </div>}
+            <details><summary>8 Gewichte für die Einzelbewertung unter «Jobs»</summary><p className="assistant-muted">Der Score der Suche im Dashboard ist eine Einschätzung der KI und wird nicht aus diesen Reglern berechnet.</p>
             {criteria.map(([key,label,hint])=><label className="weight-control" key={key}><span><strong>{label}</strong><small>{hint}</small></span><span className="weight-input"><input type="range" min="1" max="5" step="1" value={weights[key]} onChange={e=>setWeights(current=>({...current,[key]:Number(e.target.value)}))} onMouseUp={()=>void saveWeights(weights)} onTouchEnd={()=>void saveWeights(weights)} onKeyUp={()=>void saveWeights(weights)}/><b>{weights[key]}</b></span></label>)}
+            </details>
           </section>
         <section className="assistant-panel assistant-source-hub">
           <div className="assistant-panel-heading"><div><span className="eyebrow">RECHERCHE & UNTERNEHMEN</span><h2>Quellen direkt im Arbeitsbereich</h2></div><Search size={19}/></div>
