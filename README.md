@@ -19,7 +19,9 @@ Kennst du das? Zwölf offene Tabs, drei Lebenslauf-Versionen, und bei wem wollte
 
 ## Installieren: Befehle zum Kopieren
 
-Öffne das Terminal und füge die Blöcke nacheinander ein. Claude braucht ein Pro-Abo oder höher. ChatGPT ist freiwillig.
+Öffne das Terminal und füge die Blöcke **einzeln** ein. Warte jeweils, bis wieder die Eingabezeile erscheint. Claude braucht ein Pro-Abo oder höher. ChatGPT ist freiwillig.
+
+Du brauchst **Claude Code**, ein kleines Programm auf deinem Computer. Die Claude-App ist nicht nötig. Claude Code im Web genügt nicht, weil CareerOS nur mit dem Programm auf deinem Computer sprechen kann. Konto und Abo sind dieselben.
 
 ### Mac (App «Terminal»)
 
@@ -29,10 +31,16 @@ Kennst du das? Zwölf offene Tabs, drei Lebenslauf-Versionen, und bei wem wollte
 curl -fsSL https://claude.ai/install.sh | bash
 ```
 
-Schliesse das Terminal, öffne es neu und melde dich an:
+Schliesse das Terminal, öffne es neu und melde dich an (siehe [Anmelden](#anmelden-so-klappt-es)):
 
 ```bash
 claude auth login
+```
+
+Meldet das Terminal `command not found: claude`, führe das aus und versuche die Anmeldung nochmals:
+
+```bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
 ```
 
 **2. CareerOS herunterladen und starten.** Auf dem Desktop entsteht der Ordner `CareerOS` mit der ZIP-Datei und allen entpackten Dateien:
@@ -62,19 +70,22 @@ codex login
 
 ### Windows (App «PowerShell»)
 
-**1. Einmalig vorbereiten:**
+**1. Einmalig vorbereiten.** Den letzten Befehl brauchst du, weil Windows `claude` sonst oft nicht findet.
 
 ```powershell
 winget install Python.Python.3.12
 winget install OpenJS.NodeJS.LTS
 irm https://claude.ai/install.ps1 | iex
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path","User") + ";$HOME\.local\bin", "User")
 ```
 
-Schliesse PowerShell, öffne es neu und melde dich an:
+Schliesse PowerShell, öffne es neu und melde dich an (siehe [Anmelden](#anmelden-so-klappt-es)):
 
 ```powershell
 claude auth login
 ```
+
+Kommt «Die Benennung "claude" wurde nicht … erkannt», ist Claude Code nicht installiert. Führe `irm https://claude.ai/install.ps1 | iex` nochmals aus und lies die Meldung.
 
 **2. CareerOS herunterladen und starten.** Auf dem Desktop entsteht der Ordner `CareerOS` mit der ZIP-Datei und allen entpackten Dateien:
 
@@ -101,11 +112,18 @@ npm.cmd install -g @openai/codex
 codex.cmd login
 ```
 
+### Anmelden: so klappt es
+
+1. Nach `claude auth login` öffnet sich der Browser. Melde dich an und klicke auf «Autorisieren».
+2. Zeigt der Browser einen Code, kopiere ihn **ganz** (mit dem `#` in der Mitte), füge ihn bei `Paste code here` ein und drücke Enter. Gib den Code niemandem weiter.
+3. Füge erst danach den nächsten Block ein. Sonst landen deine Befehle im Code-Feld. Passiert das, brich mit `Ctrl+C` ab.
+4. Prüfen: `claude auth status` zeigt `"loggedIn": true`.
+
 ### Danach
 
 Dein Profil und deine Bewerbungen liegen nicht im Ordner `CareerOS`, sondern im [Anwendungsdatenordner](#deine-daten-gehören-dir) deines Computers. Wird dein Desktop mit iCloud oder OneDrive synchronisiert, nimm besser einen Ordner ausserhalb, sonst werden beim Installieren Tausende Dateien hochgeladen.
 
-Dein Dashboard öffnet sich unter http://127.0.0.1:3000. Lass das Terminal offen, mit `Ctrl+C` beendest du CareerOS. Fang mit dem Ikigai an, der Rest baut darauf auf. Klemmt etwas? Hier ist die [ausführliche Anleitung](INSTALLATION_MACOS.md), Technisches steht im [Anhang](#anhang-technische-details).
+Der erste Start dauert einige Minuten, auch wenn scheinbar nichts passiert. Fertig ist es bei `CareerOS läuft unter http://127.0.0.1:3000`, dann öffnet sich dein Dashboard. Lass das Terminal offen, mit `Ctrl+C` beendest du CareerOS. Fang mit dem Ikigai an, der Rest baut darauf auf. Klemmt etwas? Hier ist die [ausführliche Anleitung](INSTALLATION_MACOS.md), Technisches steht im [Anhang](#anhang-technische-details).
 
 ## Was es kostet
 
